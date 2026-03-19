@@ -1,0 +1,121 @@
+{% render 'loyalty-css' %}
+
+<div class="loyalty-referral-banner" style="background-image: url('{{ block.settings.bg_image | image_url }}'); background-size: cover; background-position: center; padding: 100px 0; color: #fff; position: relative; background-color: {{ block.settings.background_color }};">
+  <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(104.14deg, #000000e5 0.56%, #00000000 99.44%); border-radius: 12px; pointer-events: none;"></div>
+  <div class="loyalty-container" style="position: relative; z-index: 2;">
+    <div style="max-width: 600px;">
+      <h2 style="font-size: 36px; margin-bottom: 20px; font-weight: 700; color: {{ block.settings.title_color }};">{{ block.settings.title }}</h2>
+      <p style="font-size: 18px; margin-bottom: 30px; font-weight: 500;">{{ block.settings.subtitle }}</p>
+      
+      {% unless customer %}
+        <a href="{{ routes.account_login_url }}" class="loyalty-btn loyalty-btn-primary" style="min-width: 160px;">Join Now</a>
+      {% else %}
+        {% assign referral_settings = shop.metafields.loyalty.referral_setting.value %}
+        {% assign referral_link = shop.url | append: '?ref=' | append: customer.id %}
+        
+        <div class="referral-box">
+          <p class="referral-text">You will get: <strong>{{ referral_settings.referrer_reward_name | default: '200 Points' }}</strong></p>
+          <p class="referral-text">They will get: <strong>{{ referral_settings.friend_reward_name | default: '$10 Off' }}</strong></p>
+          
+          <div class="referral-link-box" style="background: #fff; padding: 15px; border-radius: 6px; display: flex; color: #333; margin-top: 20px; align-items: center;">
+            <input type="text" value="{{ referral_link }}" readonly style="border: none; flex-grow: 1; outline: none; font-size: 16px; background: transparent;">
+            <button class="copy-btn" data-code="{{ referral_link }}" style="background: none; border: none; color: {{ block.settings.btn_color }}; font-weight: 800; cursor: pointer;">COPY</button>
+          </div>
+          
+          <div class="social-share" style="margin-top: 20px; display: flex; gap: 15px;">
+            {% if referral_settings.share_facebook %}
+              <a href="https://www.facebook.com/sharer/sharer.php?u={{ referral_link }}" target="_blank" style="color: #fff;">
+                {% render 'svgicon', icon: 'share' %} Facebook
+              </a>
+            {% endif %}
+            {% if referral_settings.share_twitter %}
+              <a href="https://twitter.com/intent/tweet?url={{ referral_link }}&text={{ referral_settings.share_message }}" target="_blank" style="color: #fff;">
+                Twitter
+              </a>
+            {% endif %}
+            {% if referral_settings.share_email %}
+              <a href="mailto:?subject={{ referral_settings.email_subject }}&body={{ referral_settings.share_message }} {{ referral_link }}" style="color: #fff;">
+                Email
+              </a>
+            {% endif %}
+          </div>
+        </div>
+      {% endunless %}
+    </div>
+  </div>
+</div>
+
+<style>
+  .referral-text {
+    font-size: 16px;
+    margin-bottom: 8px;
+  }
+  .referral-text strong {
+    color: var(--loyalty-primary-color);
+  }
+  {{ block.settings.custom_css }}
+</style>
+
+<script>
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const code = this.getAttribute('data-code');
+      navigator.clipboard.writeText(code).then(() => {
+        const originalText = this.innerText;
+        this.innerText = 'COPIED!';
+        setTimeout(() => {
+          this.innerText = originalText;
+        }, 2000);
+      });
+    });
+  });
+</script>
+
+{% schema %}
+{
+  "name": "Referral Banner",
+  "target": "section",
+  "settings": [
+    {
+      "type": "image_picker",
+      "id": "bg_image",
+      "label": "Background Image"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Background Color",
+      "default": "#000000"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Title",
+      "default": "Refer a Friend"
+    },
+    {
+      "type": "text",
+      "id": "subtitle",
+      "label": "Subtitle",
+      "default": "Give $20, Get $20"
+    },
+    {
+      "type": "color",
+      "id": "title_color",
+      "label": "Title Color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "btn_color",
+      "label": "Button Color",
+      "default": "#F7C56F"
+    },
+    {
+      "type": "textarea",
+      "id": "custom_css",
+      "label": "Custom CSS"
+    }
+  ]
+}
+{% endschema %}

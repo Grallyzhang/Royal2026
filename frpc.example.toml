@@ -1,0 +1,14 @@
+serverAddr = "<your-frps-host>"
+serverPort = <your-frps-port>
+
+# auth
+auth.method = "token"
+auth.token = "<your-token>"
+
+[[proxies]]
+name = "shopify-app"
+type = "tcp"
+localIP = "127.0.0.1"
+localPort = 3000
+remotePort = 8989
+

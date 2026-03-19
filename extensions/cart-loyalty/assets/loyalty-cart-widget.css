@@ -1,0 +1,6 @@
+.ll-cart-loyalty{margin:16px 0}
+.ll-card{background:var(--ll-primary);border-radius:var(--ll-radius);padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+.ll-icon{background:var(--ll-secondary);border-radius:6px;padding:6px;display:flex}
+.ll-icon svg{display:block}
+.ll-content{display:flex;align-items:center;gap:12px}
+.ll-btn{background:var(--ll-secondary);color:#fff;border-radius:var(--ll-radius);border:none;padding:8px 16px;font-weight:600;cursor:pointer}

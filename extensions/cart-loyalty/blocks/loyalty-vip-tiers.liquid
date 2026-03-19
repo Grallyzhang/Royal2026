@@ -1,0 +1,165 @@
+{% render 'loyalty-css' %}
+
+<div class="loyalty-vip-tiers" style="padding: 60px 0; background-color: {{ block.settings.bg_color }};">
+  <div class="loyalty-container">
+    <h2 style="text-align: left; margin-bottom: 12px; font-size: 36px; font-weight: 700; color: {{ block.settings.title_color }};">{{ block.settings.title }}</h2>
+    <p style="text-align: left; margin-bottom: 40px; font-size: 20px; font-weight: 500; color: {{ block.settings.text_color }};">{{ block.settings.subtitle }}</p>
+    
+    {% assign vip_tiers = shop.metafields.loyalty.vip_tiers.value %}
+    {% if vip_tiers == blank %}
+      <div style="text-align: center; padding: 40px; background: #f9f9f9; border-radius: 8px;">
+        <p>No VIP tiers configured. Please configure them in the Loyalty Program settings.</p>
+      </div>
+    {% else %}
+      {% assign current_tier = customer.metafields.loyalty.tier.value | default: 'Member' %}
+      
+      <div class="loyalty-grid loyalty-grid-3">
+        {% for tier in vip_tiers %}
+          {% assign is_current = false %}
+          {% if tier.name == current_tier %}
+            {% assign is_current = true %}
+          {% endif %}
+          
+          {% assign is_unlocked = false %}
+          {% comment %} Logic for unlocked: usually based on points. Assuming customer.metafields.loyalty.points exists {% endcomment %}
+          {% assign customer_points = customer.metafields.loyalty.total_spent | default: 0 %}
+          {% if customer_points >= tier.threshold %}
+             {% assign is_unlocked = true %}
+          {% endif %}
+          
+          <div class="loyalty-card tier-card {% if is_current %}current-tier{% endif %} {% unless is_unlocked %}locked-tier{% endunless %}">
+            <div class="tier-content">
+              <div class="tier-icon" style="margin-bottom: 20px;">
+                {% if tier.icon != blank and tier.icon != 'default' %}
+                  <img src="{{ tier.icon }}" alt="{{ tier.name }}" width="80" height="80">
+                {% else %}
+                  {% assign icon_key = tier.defaultIcon | default: 'bronze' | downcase %}
+                  {% case icon_key %}
+                    {% when 'bronze' %}
+                      {% render 'svgicon', icon: 'tier-bronze-frame' %}
+                    {% when 'silver' %}
+                      {% render 'svgicon', icon: 'tier-silver-frame' %}
+                    {% when 'gold' %}
+                      {% render 'svgicon', icon: 'tier-gold-frame' %}
+                  {% endcase %}
+                {% endif %}
+              </div>
+              
+              <h3 style="font-size: 24px; font-weight: 600; margin-bottom: 10px;">{{ tier.name }}</h3>
+              
+              {% comment %} Custom subtitle input logic {% endcomment %}
+              <p style="color: {{ block.settings.text_color }}; font-size: 16px; margin-bottom: 20px;">
+                {% if tier.description != blank %}
+                  {{ tier.description }}
+                {% else %}
+                  Earn {{ tier.threshold }} points
+                {% endif %}
+              </p>
+              
+              <div class="tier-benefits">
+                <div style="display: flex; align-items: center; gap: 8px; justify-content: center; margin-bottom: 20px;">
+                  {% render 'svgicon', icon: 'gift-icon' %}
+                  <span style="color: #FF8D28; font-weight: 600; font-size: 20px;">
+                    {% assign first_benefit = tier.benefits | first %}
+                    {% if first_benefit.title %}
+                      {{ first_benefit.title }}
+                    {% else %}
+                      {{ first_benefit | default: 'Exclusive Rewards' }}
+                    {% endif %}
+                  </span>
+                </div>
+              </div>
+            </div>
+            
+            <div class="tier-status">
+              {% if is_current %}
+                <button class="loyalty-btn loyalty-btn-primary" style="width: 100%; cursor: default; background: #F7C56F1A; color: #000; border: 1px solid #F7C56F;">My level</button>
+              {% elsif is_unlocked %}
+                <button class="loyalty-btn loyalty-btn-secondary" style="width: 100%; cursor: default; opacity: 0.8;">Unlocked</button>
+              {% else %}
+                <button class="loyalty-btn loyalty-btn-primary" style="width: 100%; cursor: not-allowed; opacity: 0.5;">Locked</button>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<style>
+  .tier-card {
+    text-align: center;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  
+  .locked-tier {
+    opacity: 0.8;
+  }
+  
+  .locked-tier::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.5);
+    border-radius: 12px;
+    pointer-events: none;
+  }
+  
+  .current-tier {
+    border: 1px solid var(--loyalty-primary-color);
+    background: #FFFBF0; /* Light gold tint */
+  }
+  
+  {{ block.settings.custom_css }}
+</style>
+
+{% schema %}
+{
+  "name": "VIP Tiers",
+  "target": "section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Title",
+      "default": "VIP Tiers"
+    },
+    {
+      "type": "text",
+      "id": "subtitle",
+      "label": "Subtitle",
+      "default": "Enjoy exclusive benefits as you shop with us"
+    },
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Background Color",
+      "default": "#f9f9f9"
+    },
+    {
+      "type": "color",
+      "id": "title_color",
+      "label": "Title Color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text Color",
+      "default": "#4c4c4c"
+    },
+    {
+      "type": "textarea",
+      "id": "custom_css",
+      "label": "Custom CSS"
+    }
+  ]
+}
+{% endschema %}

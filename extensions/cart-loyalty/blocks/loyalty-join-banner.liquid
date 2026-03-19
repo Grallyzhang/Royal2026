@@ -1,0 +1,103 @@
+{% render 'loyalty-css' %}
+
+<div class="loyalty-join-banner" style="background-color: {{ block.settings.bg_color }}; color: {{ block.settings.text_color }}; padding: 60px 20px; text-align: center;">
+  <div class="loyalty-container">
+    <div class="loyalty-join-title" style="color: {{ block.settings.title_color }}; font-size: 56px; line-height: 1.2; margin-bottom: 24px; font-weight: 700;">
+      {{ block.settings.title }}
+    </div>
+    <p style="margin-bottom: 24px; font-size: 20px; font-weight: 500; color: {{ block.settings.text_color }};">{{ block.settings.subtitle }}</p>
+    
+    <div class="loyalty-actions">
+      {% unless customer %}
+        <a href="{{ routes.account_register_url }}" class="loyalty-btn loyalty-btn-primary" style="margin: 0 6px; min-width: 220px;">{{ block.settings.join_text }}</a>
+        <a href="{{ routes.account_login_url }}" class="loyalty-btn loyalty-btn-secondary" style="margin: 0 6px; min-width: 137px;">{{ block.settings.login_text }}</a>
+      {% else %}
+        <p>Welcome back, {{ customer.first_name }}!</p>
+        <a href="/pages/rewards" class="loyalty-btn loyalty-btn-primary">View My Rewards</a>
+      {% endunless %}
+    </div>
+  </div>
+</div>
+
+<style>
+  .loyalty-join-title strong, 
+  .loyalty-join-title span {
+    color: var(--loyalty-primary-color);
+  }
+  
+  @media (max-width: 767px) {
+    .loyalty-join-title {
+      font-size: 36px !important;
+    }
+    .loyalty-join-banner {
+      padding: 40px 20px !important;
+    }
+    .loyalty-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+    }
+    .loyalty-actions .loyalty-btn {
+      width: auto;
+      min-width: 100px !important;
+      padding: 10px 15px;
+    }
+  }
+  {{ block.settings.custom_css }}
+</style>
+
+{% schema %}
+{
+  "name": "Loyalty Join Banner",
+  "target": "section",
+  "settings": [
+    {
+      "type": "richtext",
+      "id": "title",
+      "label": "Title",
+      "default": "<p>Join our <strong>Loyalty Program</strong> for <strong>rewards</strong></p>"
+    },
+    {
+      "type": "text",
+      "id": "subtitle",
+      "label": "Subtitle",
+      "default": "Earn points and redeem them for rewards"
+    },
+    {
+      "type": "text",
+      "id": "join_text",
+      "label": "Join Button Text",
+      "default": "join program"
+    },
+    {
+      "type": "text",
+      "id": "login_text",
+      "label": "Login Button Text",
+      "default": "log in"
+    },
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Background Color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "title_color",
+      "label": "Title Color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text Color",
+      "default": "#000000"
+    },
+    {
+      "type": "textarea",
+      "id": "custom_css",
+      "label": "Custom CSS"
+    }
+  ]
+}
+{% endschema %}

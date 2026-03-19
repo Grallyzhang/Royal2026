@@ -1,0 +1,151 @@
+{% render 'loyalty-css' %}
+
+<div class="loyalty-ways-to-redeem" style="padding: 60px 0; background-color: {{ block.settings.bg_color }};">
+  <div class="loyalty-container">
+    <h2 style="text-align: left; margin-bottom: 12px; font-size: 36px; font-weight: 700; color: {{ block.settings.title_color }};">{{ block.settings.title }}</h2>
+    <p style="text-align: left; margin-bottom: 40px; font-size: 20px; font-weight: 500; color: {{ block.settings.text_color }};">{{ block.settings.subtitle }}</p>
+    
+    {% assign redeem_rules = shop.metafields.loyalty.ways_to_redeem.value %}
+    {% assign points_name = shop.metafields.loyalty.points_name.value | default: 'Points' %}
+    {% if redeem_rules == blank %}
+      <div style="text-align: center; padding: 40px; background: #f9f9f9; border-radius: 8px;">
+        <p>No redemption rules configured. Please configure them in the Loyalty Program settings.</p>
+      </div>
+    {% else %}
+      <div class="loyalty-grid loyalty-grid-3 redeem-grid" id="redeem-grid-{{ block.id }}">
+        {% for rule in redeem_rules %}
+          <div class="loyalty-card redeem-card">
+            <div class="redeem-content">
+              <div class="card-header" style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px;">
+                 <h4 style="margin: 0; font-size: 24px; font-weight: 600; padding-right: 10px;">{{ rule.title }}</h4>
+                 <div class="redeem-icon">{% render 'svgicon', icon: 'caret-circle-right' %}</div>
+              </div>
+              <p style="color: {{ block.settings.text_color }}; font-size: 16px; margin: 0;">{{ rule.pointsCost }} {{ points_name }}</p>
+            </div>
+            
+            {% comment %} Hidden discount code section revealed on click {% endcomment %}
+            <div class="redeem-action" style="display: none;">
+               <p style="font-size: 14px; margin-bottom: 10px;">Discount Code:</p>
+               <div style="background: #f1f1f1; padding: 10px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center;">
+                 <code>{{ rule.discount_code }}</code>
+                 <button class="copy-btn" data-code="{{ rule.discount_code }}" style="border: none; background: none; color: var(--loyalty-primary-color); font-weight: bold; cursor: pointer;">COPY</button>
+               </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+      
+      <div class="mobile-view-all">
+        <button class="view-all-btn" onclick="toggleRedeemGrid('{{ block.id }}')">
+          View all
+          <span class="icon-down">{% render 'svgicon', icon: 'caret-circle-down-dark' %}</span>
+        </button>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<style>
+  .redeem-card {
+    min-height: 140px;
+    cursor: pointer;
+  }
+  
+  .mobile-view-all {
+    display: none;
+    text-align: center;
+    margin-top: 20px;
+  }
+  
+  .view-all-btn {
+    background: none;
+    border: none;
+    font-size: 16px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+  
+  @media (max-width: 767px) {
+    .redeem-grid {
+      max-height: 320px; /* Adjust based on card height */
+      overflow: hidden;
+      transition: max-height 0.3s ease;
+    }
+    
+    .redeem-grid.expanded {
+      max-height: none;
+    }
+    
+    .mobile-view-all {
+      display: block;
+    }
+  }
+  
+  {{ block.settings.custom_css }}
+</style>
+
+<script>
+  function toggleRedeemGrid(id) {
+    const grid = document.getElementById('redeem-grid-' + id);
+    grid.classList.toggle('expanded');
+    const btn = grid.nextElementSibling.querySelector('.view-all-btn');
+    if (grid.classList.contains('expanded')) {
+      btn.style.display = 'none';
+    }
+  }
+  
+  document.querySelectorAll('.redeem-card').forEach(card => {
+    card.addEventListener('click', function() {
+      // In a real app, this would trigger redemption logic. 
+      // For now, simple toggle or just visual.
+      // this.querySelector('.redeem-action').style.display = 'block';
+    });
+  });
+</script>
+
+{% schema %}
+{
+  "name": "Ways to Redeem",
+  "target": "section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Title",
+      "default": "Ways to redeem"
+    },
+    {
+      "type": "text",
+      "id": "subtitle",
+      "label": "Subtitle",
+      "default": "Redeem your points for these discounts and use the discount codes within 60 days."
+    },
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Background Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "title_color",
+      "label": "Title Color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text Color",
+      "default": "#4c4c4c"
+    },
+    {
+      "type": "textarea",
+      "id": "custom_css",
+      "label": "Custom CSS"
+    }
+  ]
+}
+{% endschema %}

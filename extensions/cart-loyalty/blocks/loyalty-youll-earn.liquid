@@ -1,0 +1,54 @@
+{% render 'loyalty-css' %}
+
+<div class="loyalty-youll-earn-widget" style="margin: 10px 0; display: flex; align-items: center; gap: 8px;">
+  <div style="color: {{ block.settings.icon_color }}; display: flex; align-items: center;">
+    {% render 'svgicon', icon: 'star' %}
+  </div>
+  <div style="display: flex; flex-direction: column;">
+    <span style="font-size: 14px; font-weight: 600; color: {{ block.settings.text_color }};">You'll Earn:</span>
+    <span class="points-value" style="font-size: 16px; font-weight: 700; color: {{ block.settings.points_color }};">
+      {% if product.price %}
+        {{ product.price | divided_by: 100 | times: 5 | floor }} Points
+      {% else %}
+        0 Points
+      {% endif %}
+    </span>
+  </div>
+</div>
+
+<style>
+  {{ block.settings.custom_css }}
+</style>
+
+{% schema %}
+{
+  "name": "You'll Earn Widget",
+  "target": "section",
+  "settings": [
+    {
+      "type": "color",
+      "id": "icon_color",
+      "label": "Icon Color",
+      "default": "#F7C56F"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text Color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "points_color",
+      "label": "Points Color",
+      "default": "#F7C56F"
+    },
+    {
+      "type": "textarea",
+      "id": "custom_css",
+      "label": "Custom CSS",
+      "info": "Custom CSS for the You'll Earn widget"
+    }
+  ]
+}
+{% endschema %}

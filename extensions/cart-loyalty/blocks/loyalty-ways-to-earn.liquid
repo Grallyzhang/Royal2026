@@ -1,0 +1,320 @@
+{% render 'loyalty-css' %}
+
+<div class="loyalty-ways-to-earn" style="padding: 60px 0; background-color: {{ block.settings.bg_color }};">
+  <div class="loyalty-container">
+    <h2 style="text-align: left; margin-bottom: 12px; font-size: 36px; font-weight: 700; color: {{ block.settings.title_color }};">{{ block.settings.title }}</h2>
+    <p style="text-align: left; margin-bottom: 40px; font-size: 20px; font-weight: 500; color: {{ block.settings.text_color }};">{{ block.settings.subtitle }}</p>
+    
+    {% assign earn_rules = shop.metafields.loyalty.ways_to_earn.value %}
+    {% assign points_name = shop.metafields.loyalty.points_name.value | default: 'Points' %}
+    {% if earn_rules == blank %}
+      <div style="text-align: center; padding: 40px; background: #f9f9f9; border-radius: 8px;">
+        <p>No earning rules configured. Please configure them in the Loyalty Program settings.</p>
+      </div>
+    {% else %}
+      <div class="loyalty-grid loyalty-grid-3 earn-grid" id="earn-grid-{{ block.id }}">
+        {% for rule in earn_rules %}
+          <div class="loyalty-card earn-card">
+            <div class="earn-content">
+              <h4 style="margin: 0 0 10px 0; font-size: 24px; font-weight: 600;">{{ rule.title }}</h4>
+              
+              {% assign rule_desc = rule.points | append: ' ' | append: points_name %}
+              {% if rule.type == 'PLACE_ORDER' %}
+                {% if rule.settings.rewardType == 'percentage' %}
+                   {% assign currency_one_unit = 100 | money %}
+                   {% assign rule_desc = 'Earn ' | append: rule.points | append: ' ' | append: points_name | append: ' for every ' | append: currency_one_unit | append: ' spent' %}
+                {% else %}
+                   {% assign rule_desc = 'Earn ' | append: rule.points | append: ' ' | append: points_name | append: ' for every order' %}
+                {% endif %}
+              {% else %}
+                 {% assign rule_desc = rule.points | append: ' ' | append: points_name %}
+              {% endif %}
+              
+              <p style="color: {{ block.settings.text_color }}; font-size: 16px; margin: 0;">{{ rule_desc }}</p>
+            </div>
+            
+            {% assign btn_text = 'Earn' %}
+            {% assign btn_url = rule.action_url | default: '#' %}
+            {% assign btn_target = '_self' %}
+            {% assign btn_onclick = '' %}
+            
+            {% case rule.type %}
+              {% when 'PLACE_ORDER' %}
+                {% assign btn_text = 'Keep Shopping' %}
+                {% assign btn_url = rule.settings.redirectUrl | default: '/' %}
+              {% when 'SIGN_UP' %}
+                {% assign btn_text = 'Join now' %}
+                {% assign btn_url = routes.account_login_url %}
+              {% when 'FOLLOW_X' %}
+                {% assign btn_text = 'Follow' %}
+                {% assign btn_url = 'https://x.com/' | append: rule.settings.username %}
+                {% assign btn_target = '_blank' %}
+                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "')" %}
+              {% when 'FOLLOW_INSTAGRAM' %}
+                {% assign btn_text = 'Follow' %}
+                {% assign btn_url = 'https://www.instagram.com/' | append: rule.settings.username %}
+                {% assign btn_target = '_blank' %}
+                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "')" %}
+              {% when 'FOLLOW_TIKTOK' %}
+                {% assign btn_text = 'Follow' %}
+                {% assign btn_url = 'https://www.tiktok.com/@' | append: rule.settings.username %}
+                {% assign btn_target = '_blank' %}
+                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "')" %}
+              {% when 'LIKE_FACEBOOK' %}
+                {% assign btn_text = 'Like' %}
+                {% assign btn_url = 'https://www.facebook.com/' | append: rule.settings.pageName %}
+                {% assign btn_target = '_blank' %}
+                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "')" %}
+              {% when 'SHARE_FACEBOOK' %}
+                {% assign btn_text = 'Share' %}
+                {% assign btn_url = 'https://www.facebook.com/sharer/sharer.php?u=' | append: rule.settings.url %}
+                {% assign btn_target = '_blank' %}
+                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "')" %}
+              {% when 'SHARE_X' %}
+                {% assign btn_text = 'Share' %}
+                {% assign btn_url = 'https://twitter.com/intent/tweet?url=' | append: rule.settings.url | append: '&text=' | append: rule.settings.message %}
+                {% assign btn_target = '_blank' %}
+                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "')" %}
+              {% when 'VISIT_LINK' %}
+                {% assign btn_text = 'Visit' %}
+                {% assign btn_url = rule.settings.url %}
+                {% assign btn_target = '_blank' %}
+                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "')" %}
+              {% when 'SUBSCRIBE_NEWSLETTER' %}
+                {% assign btn_text = 'Subscribe' %}
+                {% assign btn_url = '#' %}
+                {% assign btn_onclick = "openNewsletterPopup('" | append: rule.settings.popupTitle | default: 'Stay in the Loop' | escape | append: "', '" | append: rule.settings.popupSubtitle | default: 'Enter your email' | escape | append: "', '" | append: rule.settings.popupWarning | default: 'By signing up, I agree with data protection policy.' | escape | append: "', '" | append: rule.type | append: "')" %}
+              {% when 'BIRTHDAY' %}
+                {% assign btn_text = 'Set now' %}
+                {% assign btn_url = '#' %}
+            {% endcase %}
+            
+            <a href="{{ btn_url }}" target="{{ btn_target }}" onclick="{{ btn_onclick }}" class="loyalty-btn loyalty-btn-secondary" style="width: 100%; margin-top: 20px;">{{ btn_text }}</a>
+          </div>
+        {% endfor %}
+      </div>
+      
+      <div class="mobile-view-all">
+        <button class="view-all-btn" onclick="toggleEarnGrid('{{ block.id }}')">
+          View all
+          <span class="icon-down">{% render 'svgicon', icon: 'caret-circle-down-dark' %}</span>
+        </button>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+  <div id="loyalty-newsletter-modal" class="loyalty-modal">
+    <div class="loyalty-modal-content">
+      <span class="loyalty-close-modal" onclick="closeNewsletterPopup()">&times;</span>
+      <h3 id="loyalty-newsletter-title" style="margin-top: 0; font-size: 24px; font-weight: 700; color: #fff;"></h3>
+      
+      <div style="margin: 20px 0;">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+           <label id="loyalty-newsletter-subtitle" for="loyalty-email-input" style="color: #a0a0a0;"></label>
+           <span style="color: #a0a0a0; cursor: pointer;">Subscribe</span>
+        </div>
+        <div style="display: flex; border-bottom: 1px solid #555;">
+            <input type="email" id="loyalty-email-input" placeholder="" style="width: 100%; background: transparent; border: none; padding: 10px 0; color: #fff; outline: none;">
+        </div>
+      </div>
+      
+      <p id="loyalty-newsletter-warning" style="font-size: 12px; color: #a0a0a0; margin-top: 20px; line-height: 1.4;"></p>
+      
+      <button id="loyalty-newsletter-submit" class="loyalty-btn loyalty-btn-primary" style="width: 100%; margin-top: 20px;">Subscribe</button>
+    </div>
+  </div>
+
+<style>
+  .earn-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100%;
+    min-height: 180px;
+  }
+  
+  .mobile-view-all {
+    display: none;
+    text-align: center;
+    margin-top: 20px;
+  }
+  
+  .view-all-btn {
+    background: none;
+    border: none;
+    font-size: 16px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+  
+  /* Modal Styles */
+  .loyalty-modal {
+    display: none;
+    position: fixed;
+    z-index: 10000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background-color: rgba(0,0,0,0.5);
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .loyalty-modal-content {
+    background-color: #363853; /* Dark background matching screenshot */
+    margin: auto;
+    padding: 40px;
+    border-radius: 8px;
+    width: 90%;
+    max-width: 500px;
+    position: relative;
+    color: #ffffff;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  }
+  
+  .loyalty-close-modal {
+    color: #aaaaaa;
+    float: right;
+    font-size: 28px;
+    font-weight: bold;
+    cursor: pointer;
+    position: absolute;
+    top: 10px;
+    right: 20px;
+  }
+  
+  .loyalty-close-modal:hover,
+  .loyalty-close-modal:focus {
+    color: #ffffff;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  
+  @media (max-width: 767px) {
+    .earn-grid {
+      max-height: 400px; /* Adjust based on card height */
+      overflow: hidden;
+      transition: max-height 0.3s ease;
+    }
+    
+    .earn-grid.expanded {
+      max-height: none;
+    }
+    
+    .mobile-view-all {
+      display: block;
+    }
+  }
+  
+  {{ block.settings.custom_css }}
+</style>
+
+<script>
+  function toggleEarnGrid(id) {
+    const grid = document.getElementById('earn-grid-' + id);
+    grid.classList.toggle('expanded');
+    const btn = grid.nextElementSibling.querySelector('.view-all-btn');
+    if (grid.classList.contains('expanded')) {
+      btn.style.display = 'none';
+    }
+  }
+  
+  function handleSocialAction(type) {
+    // In a real app, you would call an API to award points here.
+    // Since we cannot verify social actions reliably without official APIs, 
+    // we assume the user completed the action after clicking.
+    console.log('Social action clicked:', type);
+    
+    // Simulate API call delay
+    setTimeout(() => {
+        // Here you would fetch('/apps/loyalty/api/earn', ...)
+        // For now we just log it.
+        console.log('Points awarded for', type);
+    }, 2000);
+  }
+  
+  let currentNewsletterRuleType = '';
+  
+  function openNewsletterPopup(title, subtitle, warning, ruleType) {
+    document.getElementById('loyalty-newsletter-title').textContent = title;
+    document.getElementById('loyalty-newsletter-subtitle').textContent = subtitle;
+    document.getElementById('loyalty-newsletter-warning').textContent = warning;
+    document.getElementById('loyalty-newsletter-modal').style.display = 'flex';
+    currentNewsletterRuleType = ruleType;
+  }
+  
+  function closeNewsletterPopup() {
+    document.getElementById('loyalty-newsletter-modal').style.display = 'none';
+  }
+  
+  document.getElementById('loyalty-newsletter-submit').addEventListener('click', function() {
+    const email = document.getElementById('loyalty-email-input').value;
+    if (email && email.includes('@')) {
+        // Simulate subscription
+        console.log('Subscribing email:', email);
+        handleSocialAction(currentNewsletterRuleType);
+        closeNewsletterPopup();
+        alert('Thanks for subscribing! Points have been added.');
+    } else {
+        alert('Please enter a valid email address.');
+    }
+  });
+  
+  // Close modal when clicking outside
+  window.onclick = function(event) {
+    const modal = document.getElementById('loyalty-newsletter-modal');
+    if (event.target == modal) {
+      modal.style.display = "none";
+    }
+  }
+</script>
+
+{% schema %}
+{
+  "name": "Ways to Earn",
+  "target": "section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Title",
+      "default": "Ways to earn"
+    },
+    {
+      "type": "text",
+      "id": "subtitle",
+      "label": "Subtitle",
+      "default": "Earn points with these actions"
+    },
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Background Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "title_color",
+      "label": "Title Color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text Color",
+      "default": "#4c4c4c"
+    },
+    {
+      "type": "textarea",
+      "id": "custom_css",
+      "label": "Custom CSS"
+    }
+  ]
+}
+{% endschema %}

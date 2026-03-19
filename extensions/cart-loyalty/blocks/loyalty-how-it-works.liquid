@@ -1,0 +1,196 @@
+{% render 'loyalty-css' %}
+
+{% assign app_settings = shop.metafields.loyalty.dedicated_page_content.value %}
+{% assign current_locale = request.locale.iso_code %}
+{% assign locale_settings = app_settings[current_locale] | default: app_settings['en'] %}
+{% assign how_it_works = locale_settings.howItWorks %}
+
+{% assign title = block.settings.title | default: how_it_works.title | default: "How it works" %}
+{% assign subtitle = block.settings.subtitle | default: how_it_works.subtitle | default: "Join our loyalty program for exclusive rewards" %}
+
+{% assign step1_title = block.settings.step1_title | default: how_it_works.step1_title | default: "Sign up" %}
+{% assign step1_desc = block.settings.step1_desc | default: how_it_works.step1_desc | default: "Create an account on our store and get 200 points." %}
+
+{% assign step2_title = block.settings.step2_title | default: how_it_works.step2_title | default: "Earn points" %}
+{% assign step2_desc = block.settings.step2_desc | default: how_it_works.step2_desc | default: "Place an order and earn 1 point for every $1 spend." %}
+
+{% assign step3_title = block.settings.step3_title | default: how_it_works.step3_title | default: "Get rewards" %}
+{% assign step3_desc = block.settings.step3_desc | default: how_it_works.step3_desc | default: "Redeem your points for discounts." %}
+
+<div class="loyalty-how-it-works" style="padding: 60px 0; background-color: {{ block.settings.bg_color }};">
+  <div class="loyalty-container">
+    <h2 style="text-align: left; margin-bottom: 12px; font-size: 36px; font-weight: 700; color: {{ block.settings.title_color }};">{{ title }}</h2>
+    <p style="text-align: left; margin-bottom: 40px; font-size: 20px; font-weight: 500; color: {{ block.settings.text_color }};">{{ subtitle }}</p>
+    
+    <div class="loyalty-steps-wrapper">
+      <div class="loyalty-step-card">
+        <h3 class="step-title">{{ step1_title }}</h3>
+        <p class="step-desc">{{ step1_desc }}</p>
+      </div>
+      
+      <div class="step-arrow">
+        {% render 'svgicon', icon: 'arrow-right-grey' %}
+      </div>
+      
+      <div class="loyalty-step-card">
+        <h3 class="step-title">{{ step2_title }}</h3>
+        <p class="step-desc">{{ step2_desc }}</p>
+      </div>
+      
+      <div class="step-arrow">
+        {% render 'svgicon', icon: 'arrow-right-grey' %}
+      </div>
+      
+      <div class="loyalty-step-card">
+        <h3 class="step-title">{{ step3_title }}</h3>
+        <p class="step-desc">{{ step3_desc }}</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .loyalty-steps-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  
+  .loyalty-step-card {
+    background: #FFFFFF;
+    border: 1px solid var(--loyalty-bg-light);
+    border-radius: 12px;
+    padding: 23px;
+    flex: 1;
+    height: 162px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    box-sizing: border-box;
+  }
+  
+  .step-title {
+    font-size: 24px;
+    font-weight: 600;
+    margin-bottom: 14px;
+    color: #000;
+  }
+  
+  .step-desc {
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--loyalty-text-grey);
+  }
+  
+  .step-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    flex-shrink: 0;
+  }
+  
+  @media (max-width: 767px) {
+    .loyalty-steps-wrapper {
+      flex-direction: column;
+    }
+    
+    .step-arrow {
+      transform: rotate(90deg);
+      margin: 10px 0;
+    }
+    
+    .loyalty-step-card {
+      width: 100%;
+      height: auto;
+      min-height: 162px;
+    }
+  }
+  
+  {{ block.settings.custom_css }}
+</style>
+
+{% schema %}
+{
+  "name": "Loyalty How It Works",
+  "target": "section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Section Title"
+    },
+    {
+      "type": "text",
+      "id": "subtitle",
+      "label": "Subtitle"
+    },
+    {
+      "type": "header",
+      "content": "Step 1"
+    },
+    {
+      "type": "text",
+      "id": "step1_title",
+      "label": "Title"
+    },
+    {
+      "type": "text",
+      "id": "step1_desc",
+      "label": "Description"
+    },
+    {
+      "type": "header",
+      "content": "Step 2"
+    },
+    {
+      "type": "text",
+      "id": "step2_title",
+      "label": "Title"
+    },
+    {
+      "type": "text",
+      "id": "step2_desc",
+      "label": "Description"
+    },
+    {
+      "type": "header",
+      "content": "Step 3"
+    },
+    {
+      "type": "text",
+      "id": "step3_title",
+      "label": "Title"
+    },
+    {
+      "type": "text",
+      "id": "step3_desc",
+      "label": "Description"
+    },
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Background Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "title_color",
+      "label": "Title Color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text Color",
+      "default": "#4c4c4c"
+    },
+    {
+      "type": "textarea",
+      "id": "custom_css",
+      "label": "Custom CSS"
+    }
+  ]
+}
+{% endschema %}
