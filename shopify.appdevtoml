@@ -2,7 +2,7 @@
 
 client_id = "1208e2f2fee8998629b5c0806ac9acb5"
 name = "Royal2026-dev"
-application_url = "https://17b18c90.r6.cpolar.cn/"
+application_url = "https://royal2026.zeabur.app/"
 embedded = true
 
 [build]
@@ -25,4 +25,4 @@ api_version = "2026-04"
 scopes = "write_products,read_customers,read_orders"
 
 [auth]
-redirect_urls = [ "https://17b18c90.r6.cpolar.cn/api/auth" ]
+redirect_urls = [ "https://royal2026.zeabur.app/api/auth" ]
