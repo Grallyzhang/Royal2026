@@ -2,7 +2,7 @@
 
 client_id = "1208e2f2fee8998629b5c0806ac9acb5"
 name = "Royal2026-dev"
-application_url = "https://frqq.zeabur.app"
+application_url = "https://royal2026.zeabur.app"
 embedded = true
 
 [build]
@@ -24,4 +24,4 @@ api_version = "2026-04"
 scopes = "write_products"
 
 [auth]
-redirect_urls = [ "https://frqq.zeabur.app/auth/callback", "https://frqq.zeabur.app/auth/shopify/callback", "https://frqq.zeabur.app/api/auth/callback" ]
+redirect_urls = [ "https://royal2026.zeabur.app/auth/callback", "https://royal2026.zeabur.app/auth/shopify/callback", "https://royal2026.zeabur.app/api/auth/callback" ]
