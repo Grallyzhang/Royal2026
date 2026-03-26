@@ -15,11 +15,12 @@ import {
 } from "@shopify/polaris";
 import { SearchIcon, GiftCardIcon } from "@shopify/polaris-icons";
 import { useState } from "react";
-import { useLoaderData, useSubmit, useNavigation, useNavigate } from "react-router";
+import { useSubmit, useNavigation, useNavigate } from "react-router";
+import type { Route } from "./+types/app.customers";
 import { authenticate } from "../shopify.server";
 import prisma from "../db.server";
 
-export const loader = async ({ request }: { request: Request }) => {
+export const loader = async ({ request }: Route.LoaderArgs) => {
   const { session } = await authenticate.admin(request);
   const shop = session.shop;
 
@@ -35,21 +36,24 @@ export const loader = async ({ request }: { request: Request }) => {
   });
 
   return {
-    customers: customers.map((c) => ({
-      id: c.id,
-      name: `${c.firstName || ""} ${c.lastName || ""}`.trim() || c.id,
-      email: c.email || "-",
-      points: c.points,
-      lifetimePoints: c.lifetimePoints,
-      tier: c.tier,
-      birthday: "-",
-      updated: new Date(c.joinedAt).toISOString().slice(0, 19).replace("T", " "),
-    })),
-    tiers: tiers.map((t) => t.name),
+    customers: customers.map((c: any) => {
+      const fullName = `${c.firstName || ""} ${c.lastName || ""}`.trim();
+      return {
+        id: c.id,
+        name: fullName || c.email || c.id,
+        email: c.email || "-",
+        points: c.points,
+        lifetimePoints: c.lifetimePoints,
+        tier: c.tier,
+        birthday: "-",
+        updated: new Date(c.joinedAt).toISOString().slice(0, 19).replace("T", " "),
+      };
+    }),
+    tiers: tiers.map((t: any) => t.name),
   };
 };
 
-export const action = async ({ request }: { request: Request }) => {
+export const action = async ({ request }: Route.ActionArgs) => {
   const { admin, session } = await authenticate.admin(request);
   const shop = session.shop;
   const formData = await request.formData();
@@ -69,9 +73,9 @@ export const action = async ({ request }: { request: Request }) => {
     let after: string | null = null;
     let hasNext = true;
     while (hasNext) {
-      const q = `#graphql\n        query {\n          customers(first: 100${after ? `, after: \"${after}\"` : ""}) {\n            edges { cursor node { id email firstName lastName createdAt } }\n            pageInfo { hasNextPage endCursor }\n          }\n        }`;
-      const resp = await admin.graphql(q);
-      const json = await resp.json();
+      const q: string = `#graphql\n        query {\n          customers(first: 100${after ? `, after: \"${after}\"` : ""}) {\n            edges { cursor node { id email firstName lastName createdAt } }\n            pageInfo { hasNextPage endCursor }\n          }\n        }`;
+      const resp: any = await admin.graphql(q);
+      const json: any = await resp.json();
       const edges = json.data.customers.edges || [];
       all = all.concat(
         edges.map((e: any) => ({
@@ -85,23 +89,48 @@ export const action = async ({ request }: { request: Request }) => {
       hasNext = json.data.customers.pageInfo.hasNextPage;
       after = json.data.customers.pageInfo.endCursor;
     }
-    await prisma.$transaction([
-      prisma.customer.deleteMany({ where: { shop } }),
-      prisma.customer.createMany({
-        data: all.map((c) => ({
-          id: c.id,
-          shop,
-          points: 0,
-          lifetimePoints: 0,
-          tier: defaultTier,
-          joinedAt: new Date(c.joinedAt),
-          firstName: c.firstName,
-          lastName: c.lastName,
-          email: c.email,
-        })),
-      }),
-    ]);
-    return { ok: true, imported: all.length };
+
+    // Fetch existing customers to avoid overwriting them
+    const existingCustomers = await prisma.customer.findMany({
+      where: { shop },
+      select: { email: true, id: true }
+    });
+
+    const existingEmails = new Set(existingCustomers.map((c: any) => c.email).filter(Boolean));
+    const existingIds = new Set(existingCustomers.map((c: any) => c.id));
+
+    // Filter out customers that already exist (by email or ID)
+    const newCustomers = all.filter(c => !existingIds.has(c.id) && (!c.email || !existingEmails.has(c.email)));
+
+    if (newCustomers.length > 0) {
+      await prisma.$transaction([
+        prisma.customer.createMany({
+          data: newCustomers.map((c) => ({
+            id: c.id,
+            shop,
+            points: 0,
+            lifetimePoints: 0,
+            tier: defaultTier,
+            joinedAt: new Date(c.joinedAt),
+            firstName: c.firstName,
+            lastName: c.lastName,
+            email: c.email,
+          })),
+        }),
+        prisma.pointTransaction.createMany({
+          data: newCustomers.map((c) => ({
+            customerId: c.id,
+            shop,
+            amount: 0,
+            type: "TIER_UPGRADE",
+            description: defaultTier,
+            createdAt: new Date(),
+          })),
+        })
+      ]);
+    }
+    
+    return { ok: true, imported: newCustomers.length };
   }
 
   if (intent === "update") {
@@ -124,18 +153,65 @@ export const action = async ({ request }: { request: Request }) => {
       }
     }
 
+    const customer = await prisma.customer.findUnique({ where: { id } });
+    const oldTier = customer?.tier || "Bronze";
+
     await prisma.customer.update({
       where: { id },
       data: { points, lifetimePoints, tier: newTier },
     });
+
+    if (oldTier !== newTier) {
+      await prisma.pointTransaction.create({
+        data: {
+          customerId: id,
+          shop,
+          amount: 0,
+          type: "TIER_UPGRADE",
+          description: newTier,
+          createdAt: new Date(),
+        }
+      });
+    }
+
+    // Sync activity to customer metafield
+    const recentActivity = await prisma.pointTransaction.findMany({
+      where: { customerId: id },
+      orderBy: { createdAt: 'desc' },
+      take: 10
+    });
+
+    await admin.graphql(
+      `#graphql
+      mutation metafieldsSet($metafields: [MetafieldsSetInput!]!) {
+        metafieldsSet(metafields: $metafields) {
+          metafields { id }
+          userErrors { field message }
+        }
+      }`,
+      {
+        variables: {
+          metafields: [
+            {
+              ownerId: id,
+              namespace: "loyalty",
+              key: "activity",
+              type: "json",
+              value: JSON.stringify(recentActivity),
+            }
+          ]
+        }
+      }
+    );
+
     return { ok: true };
   }
 
   return { ok: false };
 };
 
-export default function Customers() {
-  const { customers, tiers } = useLoaderData<typeof loader>();
+export default function Customers({ loaderData }: Route.ComponentProps) {
+  const { customers, tiers } = loaderData;
   const submit = useSubmit();
   const navigation = useNavigation();
   const navigate = useNavigate();
@@ -155,7 +231,7 @@ export default function Customers() {
   const [editTier, setEditTier] = useState<string>(tiers[0] || "Bronze");
 
   const rowMarkup = customers.map(
-    ({ id, name, email, points, lifetimePoints, tier, birthday, updated }, index) => (
+    ({ id, name, email, points, lifetimePoints, tier, birthday, updated }: any, index: number) => (
       <IndexTable.Row
         id={id}
         key={id}
@@ -183,7 +259,7 @@ export default function Customers() {
         </IndexTable.Cell>
         <IndexTable.Cell>
           {editingId === id ? (
-            <Select label="Tier" labelHidden options={tiers.map((t) => ({ label: t, value: t }))} value={editTier} onChange={setEditTier} />
+            <Select label="Tier" labelHidden options={tiers.map((t: string) => ({ label: t, value: t }))} value={editTier} onChange={setEditTier} />
           ) : (
             tier
           )}

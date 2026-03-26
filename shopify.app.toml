@@ -2,27 +2,26 @@
 
 client_id = "1208e2f2fee8998629b5c0806ac9acb5"
 name = "Royal2026-dev"
-application_url = "https://royal2026.zeabur.app/"
+application_url = "https://frqq.zeabur.app"
 embedded = true
 
 [build]
 automatically_update_urls_on_dev = true
-include_config_on_deploy = true
 
 [webhooks]
 api_version = "2026-04"
 
   [[webhooks.subscriptions]]
-  topics = [ "app/uninstalled" ]
-  uri = "/webhooks/app/uninstalled"
-
-  [[webhooks.subscriptions]]
   topics = [ "app/scopes_update" ]
   uri = "/webhooks/app/scopes_update"
 
+  [[webhooks.subscriptions]]
+  topics = [ "app/uninstalled" ]
+  uri = "/webhooks/app/uninstalled"
+
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "write_products,read_customers,read_orders,read_locales"
+scopes = "write_products"
 
 [auth]
-redirect_urls = [ "https://royal2026.zeabur.app/api/auth" ]
+redirect_urls = [ "https://frqq.zeabur.app/auth/callback", "https://frqq.zeabur.app/auth/shopify/callback", "https://frqq.zeabur.app/api/auth/callback" ]

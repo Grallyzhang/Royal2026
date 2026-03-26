@@ -170,6 +170,7 @@ exports.Prisma.CustomerScalarFieldEnum = {
   lifetimePoints: 'lifetimePoints',
   tier: 'tier',
   joinedAt: 'joinedAt',
+  updatedAt: 'updatedAt',
   ordersCount: 'ordersCount',
   totalSpent: 'totalSpent'
 };

@@ -182,7 +182,7 @@ export default function DedicatedLoyaltyPage() {
 
   return (
     <Page
-      breadcrumbs={[{ content: "Customize Storefront", url: "/app/customize_storefront" }]}
+      backAction={{ content: "Customize Storefront", url: "/app/customize_storefront" }}
       title="Dedicated loyalty page"
       primaryAction={{
         content: "Save",

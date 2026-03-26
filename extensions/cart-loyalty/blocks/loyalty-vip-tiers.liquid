@@ -31,7 +31,7 @@
             <div class="tier-content">
               <div class="tier-icon" style="margin-bottom: 20px;">
                 {% if tier.icon != blank and tier.icon != 'default' %}
-                  <img src="{{ tier.icon }}" alt="{{ tier.name }}" width="80" height="80">
+                  <img src="{{ tier.icon | image_url: width: 80, height: 80 }}" alt="{{ tier.name }}" width="80" height="80" loading="lazy">
                 {% else %}
                   {% assign icon_key = tier.defaultIcon | default: 'bronze' | downcase %}
                   {% case icon_key %}

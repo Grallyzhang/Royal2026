@@ -1,3 +1,17 @@
 {
-  "earnPoints": "Vous avez gagné 1,000 points avec cette commande. Vous avez été promu au niveau Platine."
+  "name": "Interface du compte client",
+  "orderPoint": {
+    "name": "Point de commande",
+    "title": "Vous avez {{points}} points",
+    "description": "Utilisez vos points pour obtenir des réductions sur votre prochaine commande"
+  },
+  "profilePoint": {
+    "name": "Point de profil",
+    "title": "Programme de fidélité",
+    "loyaltyPoints": "Points de fidélité",
+    "pointsValue": "1100 points",
+    "vipStatus": "Statut VIP",
+    "vipTier": "Bronze"
+  },
+  "viewRewards": "Voir les récompenses"
 }

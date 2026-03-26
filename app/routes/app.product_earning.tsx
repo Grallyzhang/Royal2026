@@ -72,7 +72,7 @@ export default function ProductPageEarningPoints() {
 
   return (
     <Page
-      breadcrumbs={[{ content: "Customize Storefront", url: "/app/customize_storefront" }]}
+      backAction={{ content: "Customize Storefront", url: "/app/customize_storefront" }}
       title="Product page: Earning points"
       primaryAction={{
         content: "Save",

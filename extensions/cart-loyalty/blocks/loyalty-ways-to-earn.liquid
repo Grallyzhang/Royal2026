@@ -49,47 +49,47 @@
                 {% assign btn_text = 'Follow' %}
                 {% assign btn_url = 'https://x.com/' | append: rule.settings.username %}
                 {% assign btn_target = '_blank' %}
-                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "')" %}
+                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "', " | append: rule.points | append: ")" %}
               {% when 'FOLLOW_INSTAGRAM' %}
                 {% assign btn_text = 'Follow' %}
                 {% assign btn_url = 'https://www.instagram.com/' | append: rule.settings.username %}
                 {% assign btn_target = '_blank' %}
-                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "')" %}
+                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "', " | append: rule.points | append: ")" %}
               {% when 'FOLLOW_TIKTOK' %}
                 {% assign btn_text = 'Follow' %}
                 {% assign btn_url = 'https://www.tiktok.com/@' | append: rule.settings.username %}
                 {% assign btn_target = '_blank' %}
-                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "')" %}
+                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "', " | append: rule.points | append: ")" %}
               {% when 'LIKE_FACEBOOK' %}
                 {% assign btn_text = 'Like' %}
                 {% assign btn_url = 'https://www.facebook.com/' | append: rule.settings.pageName %}
                 {% assign btn_target = '_blank' %}
-                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "')" %}
+                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "', " | append: rule.points | append: ")" %}
               {% when 'SHARE_FACEBOOK' %}
                 {% assign btn_text = 'Share' %}
                 {% assign btn_url = 'https://www.facebook.com/sharer/sharer.php?u=' | append: rule.settings.url %}
                 {% assign btn_target = '_blank' %}
-                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "')" %}
+                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "', " | append: rule.points | append: ")" %}
               {% when 'SHARE_X' %}
                 {% assign btn_text = 'Share' %}
                 {% assign btn_url = 'https://twitter.com/intent/tweet?url=' | append: rule.settings.url | append: '&text=' | append: rule.settings.message %}
                 {% assign btn_target = '_blank' %}
-                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "')" %}
+                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "', " | append: rule.points | append: ")" %}
               {% when 'VISIT_LINK' %}
                 {% assign btn_text = 'Visit' %}
                 {% assign btn_url = rule.settings.url %}
                 {% assign btn_target = '_blank' %}
-                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "')" %}
+                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "', " | append: rule.points | append: ")" %}
               {% when 'SUBSCRIBE_NEWSLETTER' %}
                 {% assign btn_text = 'Subscribe' %}
                 {% assign btn_url = '#' %}
-                {% assign btn_onclick = "openNewsletterPopup('" | append: rule.settings.popupTitle | default: 'Stay in the Loop' | escape | append: "', '" | append: rule.settings.popupSubtitle | default: 'Enter your email' | escape | append: "', '" | append: rule.settings.popupWarning | default: 'By signing up, I agree with data protection policy.' | escape | append: "', '" | append: rule.type | append: "')" %}
+                {% assign btn_onclick = "openNewsletterPopup('" | append: rule.settings.popupTitle | default: 'Stay in the Loop' | escape | append: "', '" | append: rule.settings.popupSubtitle | default: 'Enter your email' | escape | append: "', '" | append: rule.settings.popupWarning | default: 'By signing up, I agree with data protection policy.' | escape | append: "', '" | append: rule.type | append: "', " | append: rule.points | append: "); return false;" %}
               {% when 'BIRTHDAY' %}
                 {% assign btn_text = 'Set now' %}
                 {% assign btn_url = '#' %}
             {% endcase %}
             
-            <a href="{{ btn_url }}" target="{{ btn_target }}" onclick="{{ btn_onclick }}" class="loyalty-btn loyalty-btn-secondary" style="width: 100%; margin-top: 20px;">{{ btn_text }}</a>
+            <a href="{{ btn_url }}" target="{{ btn_target }}" onclick="{{ btn_onclick }}" data-rule-type="{{ rule.type }}" class="loyalty-btn loyalty-btn-secondary" style="width: 100%; margin-top: 20px;">{{ btn_text }}</a>
           </div>
         {% endfor %}
       </div>
@@ -216,6 +216,11 @@
 </style>
 
 <script>
+  {% if customer %}
+  window.loyaltyCustomerId = "{{ customer.id }}";
+  window.loyaltyShopDomain = "{{ shop.domain }}";
+  {% endif %}
+  
   function toggleEarnGrid(id) {
     const grid = document.getElementById('earn-grid-' + id);
     grid.classList.toggle('expanded');
@@ -225,28 +230,104 @@
     }
   }
   
-  function handleSocialAction(type) {
-    // In a real app, you would call an API to award points here.
-    // Since we cannot verify social actions reliably without official APIs, 
-    // we assume the user completed the action after clicking.
-    console.log('Social action clicked:', type);
+  let completedTasks = [];
+  
+  document.addEventListener('DOMContentLoaded', async () => {
+    if (window.loyaltyCustomerId) {
+      try {
+        const appUrl = 'https://frqq.zeabur.app';
+        const res = await fetch(`${appUrl}/api/activity/${window.loyaltyCustomerId}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.transactions) {
+            completedTasks = data.transactions
+              .filter(t => t.type === 'EARN')
+              .map(t => t.description);
+            
+            updateEarnButtons();
+          }
+        }
+      } catch (e) {
+        console.error('Error fetching activities:', e);
+      }
+    }
+  });
+
+  function updateEarnButtons() {
+    const cards = document.querySelectorAll('.earn-card');
+    cards.forEach(card => {
+      const btn = card.querySelector('.loyalty-btn');
+      if (!btn) return;
+      
+      const type = btn.getAttribute('data-rule-type');
+      if (type && type !== 'PLACE_ORDER' && completedTasks.includes(type)) {
+        btn.innerHTML = '{% render "svgicon", icon: "check-circle" %} Completed';
+        btn.style.opacity = '0.5';
+        btn.style.pointerEvents = 'none';
+        btn.style.cursor = 'default';
+        btn.removeAttribute('href');
+        btn.removeAttribute('onclick');
+      }
+    });
+  }
+
+  async function handleSocialAction(type, points) {
+    if (!window.loyaltyCustomerId) {
+      alert('Please log in to earn points.');
+      return;
+    }
     
-    // Simulate API call delay
-    setTimeout(() => {
-        // Here you would fetch('/apps/loyalty/api/earn', ...)
-        // For now we just log it.
-        console.log('Points awarded for', type);
-    }, 2000);
+    // Optimistic UI update
+    const btn = document.querySelector(`.loyalty-btn[data-rule-type="${type}"]`);
+    if (btn) {
+      btn.innerHTML = '<span class="loader"></span> Processing...';
+      btn.style.pointerEvents = 'none';
+    }
+    
+    try {
+      const appUrl = 'https://frqq.zeabur.app';
+      const res = await fetch(`${appUrl}/api/earn`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          customerId: window.loyaltyCustomerId,
+          shop: window.loyaltyShopDomain,
+          type: type,
+          points: points || 50 // default to 50 if not passed
+        })
+      });
+      
+      const data = await res.json();
+      if (data.success) {
+        completedTasks.push(type);
+        updateEarnButtons();
+      } else {
+        if (btn) {
+          btn.innerHTML = 'Error';
+          setTimeout(() => { btn.innerHTML = 'Try again'; btn.style.pointerEvents = 'auto'; }, 2000);
+        }
+      }
+    } catch (e) {
+      console.error('Error awarding points:', e);
+      if (btn) {
+        btn.innerHTML = 'Error';
+        setTimeout(() => { btn.innerHTML = 'Try again'; btn.style.pointerEvents = 'auto'; }, 2000);
+      }
+    }
   }
   
   let currentNewsletterRuleType = '';
+  let currentNewsletterPoints = 0;
   
-  function openNewsletterPopup(title, subtitle, warning, ruleType) {
+  function openNewsletterPopup(title, subtitle, warning, ruleType, points) {
     document.getElementById('loyalty-newsletter-title').textContent = title;
     document.getElementById('loyalty-newsletter-subtitle').textContent = subtitle;
     document.getElementById('loyalty-newsletter-warning').textContent = warning;
     document.getElementById('loyalty-newsletter-modal').style.display = 'flex';
     currentNewsletterRuleType = ruleType;
+    currentNewsletterPoints = points;
   }
   
   function closeNewsletterPopup() {
@@ -258,9 +339,8 @@
     if (email && email.includes('@')) {
         // Simulate subscription
         console.log('Subscribing email:', email);
-        handleSocialAction(currentNewsletterRuleType);
+        handleSocialAction(currentNewsletterRuleType, currentNewsletterPoints);
         closeNewsletterPopup();
-        alert('Thanks for subscribing! Points have been added.');
     } else {
         alert('Please enter a valid email address.');
     }

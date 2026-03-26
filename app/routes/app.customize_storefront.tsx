@@ -27,11 +27,26 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   }
   return { settings };
 };
+interface BaseSectionItem {
+  title: string;
+  description: string;
+  status: string | null;
+  image: string;
+  url?: string;
+  upgrade?: boolean;
+}
+
+interface StorefrontSection {
+  title: string;
+  banner?: string;
+  items: BaseSectionItem[];
+}
 
 export default function CustomizeStorefront() {
   const navigate = useNavigate();
   const { settings } = useLoaderData<typeof loader>();
-  const sections = [
+
+  const sections: StorefrontSection[] = [
     {
       title: "Customize how your loyalty program appears on the storefront",
       items: [
@@ -43,31 +58,16 @@ export default function CustomizeStorefront() {
           url: "/app/general_style",
         },
         {
-          title: "Cart: Earn and redeem points",
-          description: "Show points earned and redeem options in the cart drawer or cart page.",
-          status: settings?.redeemInCart ? "Active" : "Inactive",
-          image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/cart-earn-redeem.png?v=1731654321",
-          url: "/app/cart_loyalty",
-        },
-
-        {
           title: "Dedicated loyalty page",
           description: "Encourage customers to sign up, show ways to earn and redeem with a dedicated page.",
-          status: "6 / 7 active",
+          status: settings?.dedicatedPage ? "Active" : "Inactive",
           image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/dedicated-page.png?v=1731654321",
           url: "/app/dedicated_page",
         },
         {
-          title: "Thank you page: Join program & Refer a friend",
-          description: "Encourage customers to join the loyalty program and/or refer a friend on the Thank you page.",
-          status: "0 / 2 active",
-          image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/thank-you-page.png?v=1731654321",
-          upgrade: true,
-        },
-        {
           title: "Product page: Earning points",
           description: "Show the number of points the customer will earn on the purchase.",
-          status: "Active",
+          status: settings?.productPage ? "Active" : "Inactive",
           image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/product-page.png?v=1731654321",
           url: "/app/product_earning",
         },
@@ -80,101 +80,32 @@ export default function CustomizeStorefront() {
       ],
     },
     {
-      title: "New customer accounts",
+      title: "New customer accounts", 
       items: [
-        {
-          title: "Loyalty Account Page",
-          description: "Show current point balance, ways to earn and redeem on a the dedicated page in customer accounts.",
-          status: "Inactive",
-          image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/loyalty-account-page.png?v=1731654321",
-          upgrade: true,
-        },
         {
           title: "Orders & Profile page: Point balance",
           description: "Show the point balance on the Orders and/or Profile page.",
-          status: "Inactive",
+          status: settings?.customerAccounts ? "Active" : "Inactive",
           image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/orders-profile-page.png?v=1731654321",
           upgrade: true,
         },
-        {
-          title: "Order Status page: Points earned",
-          description: "Show the number of points earned for an order on the Order Status page.",
-          status: "Inactive",
-          image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/order-status-page.png?v=1731654321",
-          upgrade: true,
-        },
-
       ],
     },
-    {
-      title: "Classic customer accounts",
-      items: [
-        {
-          title: "Account page: Point balance",
-          description: "Show current point balance, ways to earn and redeem on the account page.",
-          status: "Inactive",
-          image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/classic-account-page.png?v=1731654321",
-          upgrade: true,
-        },
-
-      ],
-    },
-    {
-        title: "Checkout",
-        banner: "Available only on the Shopify Plus plan.",
-        items: [
-            {
-                title: "Redeem rewards at checkout",
-                description: "Let customers redeem points for rewards at checkout",
-                status: "Inactive",
-                image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/checkout-redeem.png?v=1731654321",
-                upgrade: true,
-            },
-            {
-                title: "Potential points earned",
-                description: "Show the number of points the customer will earn with the purchase at Checkout",
-                status: "Inactive",
-                image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/checkout-points.png?v=1731654321",
-                upgrade: true,
-            },
-            {
-                title: "Paid membership upsell",
-                description: "Upsell paid membership at Checkout",
-                status: "Inactive",
-                image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/checkout-upsell.png?v=1731654321",
-                upgrade: true,
-            },
-        ]
-    }
   ];
 
   return (
     <Page title="Customize storefront">
       <BlockStack gap="500">
-        {/* Progress Bar Section */}
-        <Card>
-          <BlockStack gap="400">
-            <InlineStack align="space-between">
-              <Text as="h2" variant="bodyMd" fontWeight="medium">
-                2/6 Steps <strong>Set up points program</strong>
-              </Text>
-              <InlineStack gap="200">
-                <Button size="slim">Skip</Button>
-                <Button variant="primary" size="slim" tone="critical">
-                  Next
-                </Button>
-              </InlineStack>
-            </InlineStack>
-            <ProgressBar progress={33} size="small" tone="highlight" />
-          </BlockStack>
-        </Card>
-
-        <Banner title="Need help customizing the storefront?" tone="info" onDismiss={() => {}}>
-          <p>We're happy to help you activate the app on the storefront and make any styling changes. Free of charge.</p>
-          <Box paddingBlockStart="200">
-            <Button>Set up help</Button>
+        <InlineStack align="start">
+          <Button onClick={() => window.open(`https://${settings.shop}/admin/themes/current/editor?context=apps`, '_blank')}>
+            App Embed
+          </Button>
+          <Box paddingInlineStart="200">
+             <Badge tone={settings.appEmbed ? "success" : undefined}>
+                {settings.appEmbed ? "Active" : "Inactive"}
+             </Badge>
           </Box>
-        </Banner>
+        </InlineStack>
 
         {sections.map((section, sectionIndex) => (
             <Box key={sectionIndex}>

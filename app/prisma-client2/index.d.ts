@@ -5092,6 +5092,7 @@ export namespace Prisma {
     lifetimePoints: number | null
     tier: string | null
     joinedAt: Date | null
+    updatedAt: Date | null
     ordersCount: number | null
     totalSpent: Decimal | null
   }
@@ -5106,6 +5107,7 @@ export namespace Prisma {
     lifetimePoints: number | null
     tier: string | null
     joinedAt: Date | null
+    updatedAt: Date | null
     ordersCount: number | null
     totalSpent: Decimal | null
   }
@@ -5120,6 +5122,7 @@ export namespace Prisma {
     lifetimePoints: number
     tier: number
     joinedAt: number
+    updatedAt: number
     ordersCount: number
     totalSpent: number
     _all: number
@@ -5150,6 +5153,7 @@ export namespace Prisma {
     lifetimePoints?: true
     tier?: true
     joinedAt?: true
+    updatedAt?: true
     ordersCount?: true
     totalSpent?: true
   }
@@ -5164,6 +5168,7 @@ export namespace Prisma {
     lifetimePoints?: true
     tier?: true
     joinedAt?: true
+    updatedAt?: true
     ordersCount?: true
     totalSpent?: true
   }
@@ -5178,6 +5183,7 @@ export namespace Prisma {
     lifetimePoints?: true
     tier?: true
     joinedAt?: true
+    updatedAt?: true
     ordersCount?: true
     totalSpent?: true
     _all?: true
@@ -5279,6 +5285,7 @@ export namespace Prisma {
     lifetimePoints: number
     tier: string
     joinedAt: Date
+    updatedAt: Date
     ordersCount: number
     totalSpent: Decimal
     _count: CustomerCountAggregateOutputType | null
@@ -5312,6 +5319,7 @@ export namespace Prisma {
     lifetimePoints?: boolean
     tier?: boolean
     joinedAt?: boolean
+    updatedAt?: boolean
     ordersCount?: boolean
     totalSpent?: boolean
     transactions?: boolean | Customer$transactionsArgs<ExtArgs>
@@ -5328,6 +5336,7 @@ export namespace Prisma {
     lifetimePoints?: boolean
     tier?: boolean
     joinedAt?: boolean
+    updatedAt?: boolean
     ordersCount?: boolean
     totalSpent?: boolean
   }, ExtArgs["result"]["customer"]>
@@ -5342,6 +5351,7 @@ export namespace Prisma {
     lifetimePoints?: boolean
     tier?: boolean
     joinedAt?: boolean
+    updatedAt?: boolean
     ordersCount?: boolean
     totalSpent?: boolean
   }, ExtArgs["result"]["customer"]>
@@ -5356,11 +5366,12 @@ export namespace Prisma {
     lifetimePoints?: boolean
     tier?: boolean
     joinedAt?: boolean
+    updatedAt?: boolean
     ordersCount?: boolean
     totalSpent?: boolean
   }
 
-  export type CustomerOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "firstName" | "lastName" | "email" | "shop" | "points" | "lifetimePoints" | "tier" | "joinedAt" | "ordersCount" | "totalSpent", ExtArgs["result"]["customer"]>
+  export type CustomerOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "firstName" | "lastName" | "email" | "shop" | "points" | "lifetimePoints" | "tier" | "joinedAt" | "updatedAt" | "ordersCount" | "totalSpent", ExtArgs["result"]["customer"]>
   export type CustomerInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     transactions?: boolean | Customer$transactionsArgs<ExtArgs>
     _count?: boolean | CustomerCountOutputTypeDefaultArgs<ExtArgs>
@@ -5383,6 +5394,7 @@ export namespace Prisma {
       lifetimePoints: number
       tier: string
       joinedAt: Date
+      updatedAt: Date
       ordersCount: number
       totalSpent: Prisma.Decimal
     }, ExtArgs["result"]["customer"]>
@@ -5818,6 +5830,7 @@ export namespace Prisma {
     readonly lifetimePoints: FieldRef<"Customer", 'Int'>
     readonly tier: FieldRef<"Customer", 'String'>
     readonly joinedAt: FieldRef<"Customer", 'DateTime'>
+    readonly updatedAt: FieldRef<"Customer", 'DateTime'>
     readonly ordersCount: FieldRef<"Customer", 'Int'>
     readonly totalSpent: FieldRef<"Customer", 'Decimal'>
   }
@@ -13309,6 +13322,7 @@ export namespace Prisma {
     lifetimePoints: 'lifetimePoints',
     tier: 'tier',
     joinedAt: 'joinedAt',
+    updatedAt: 'updatedAt',
     ordersCount: 'ordersCount',
     totalSpent: 'totalSpent'
   };
@@ -13769,6 +13783,7 @@ export namespace Prisma {
     lifetimePoints?: IntFilter<"Customer"> | number
     tier?: StringFilter<"Customer"> | string
     joinedAt?: DateTimeFilter<"Customer"> | Date | string
+    updatedAt?: DateTimeFilter<"Customer"> | Date | string
     ordersCount?: IntFilter<"Customer"> | number
     totalSpent?: DecimalFilter<"Customer"> | Decimal | DecimalJsLike | number | string
     transactions?: PointTransactionListRelationFilter
@@ -13784,6 +13799,7 @@ export namespace Prisma {
     lifetimePoints?: SortOrder
     tier?: SortOrder
     joinedAt?: SortOrder
+    updatedAt?: SortOrder
     ordersCount?: SortOrder
     totalSpent?: SortOrder
     transactions?: PointTransactionOrderByRelationAggregateInput
@@ -13802,6 +13818,7 @@ export namespace Prisma {
     lifetimePoints?: IntFilter<"Customer"> | number
     tier?: StringFilter<"Customer"> | string
     joinedAt?: DateTimeFilter<"Customer"> | Date | string
+    updatedAt?: DateTimeFilter<"Customer"> | Date | string
     ordersCount?: IntFilter<"Customer"> | number
     totalSpent?: DecimalFilter<"Customer"> | Decimal | DecimalJsLike | number | string
     transactions?: PointTransactionListRelationFilter
@@ -13817,6 +13834,7 @@ export namespace Prisma {
     lifetimePoints?: SortOrder
     tier?: SortOrder
     joinedAt?: SortOrder
+    updatedAt?: SortOrder
     ordersCount?: SortOrder
     totalSpent?: SortOrder
     _count?: CustomerCountOrderByAggregateInput
@@ -13839,6 +13857,7 @@ export namespace Prisma {
     lifetimePoints?: IntWithAggregatesFilter<"Customer"> | number
     tier?: StringWithAggregatesFilter<"Customer"> | string
     joinedAt?: DateTimeWithAggregatesFilter<"Customer"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"Customer"> | Date | string
     ordersCount?: IntWithAggregatesFilter<"Customer"> | number
     totalSpent?: DecimalWithAggregatesFilter<"Customer"> | Decimal | DecimalJsLike | number | string
   }
@@ -14713,6 +14732,7 @@ export namespace Prisma {
     lifetimePoints?: number
     tier?: string
     joinedAt?: Date | string
+    updatedAt?: Date | string
     ordersCount?: number
     totalSpent?: Decimal | DecimalJsLike | number | string
     transactions?: PointTransactionCreateNestedManyWithoutCustomerInput
@@ -14728,6 +14748,7 @@ export namespace Prisma {
     lifetimePoints?: number
     tier?: string
     joinedAt?: Date | string
+    updatedAt?: Date | string
     ordersCount?: number
     totalSpent?: Decimal | DecimalJsLike | number | string
     transactions?: PointTransactionUncheckedCreateNestedManyWithoutCustomerInput
@@ -14743,6 +14764,7 @@ export namespace Prisma {
     lifetimePoints?: IntFieldUpdateOperationsInput | number
     tier?: StringFieldUpdateOperationsInput | string
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     ordersCount?: IntFieldUpdateOperationsInput | number
     totalSpent?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     transactions?: PointTransactionUpdateManyWithoutCustomerNestedInput
@@ -14758,6 +14780,7 @@ export namespace Prisma {
     lifetimePoints?: IntFieldUpdateOperationsInput | number
     tier?: StringFieldUpdateOperationsInput | string
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     ordersCount?: IntFieldUpdateOperationsInput | number
     totalSpent?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     transactions?: PointTransactionUncheckedUpdateManyWithoutCustomerNestedInput
@@ -14773,6 +14796,7 @@ export namespace Prisma {
     lifetimePoints?: number
     tier?: string
     joinedAt?: Date | string
+    updatedAt?: Date | string
     ordersCount?: number
     totalSpent?: Decimal | DecimalJsLike | number | string
   }
@@ -14787,6 +14811,7 @@ export namespace Prisma {
     lifetimePoints?: IntFieldUpdateOperationsInput | number
     tier?: StringFieldUpdateOperationsInput | string
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     ordersCount?: IntFieldUpdateOperationsInput | number
     totalSpent?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
   }
@@ -14801,6 +14826,7 @@ export namespace Prisma {
     lifetimePoints?: IntFieldUpdateOperationsInput | number
     tier?: StringFieldUpdateOperationsInput | string
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     ordersCount?: IntFieldUpdateOperationsInput | number
     totalSpent?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
   }
@@ -15853,6 +15879,7 @@ export namespace Prisma {
     lifetimePoints?: SortOrder
     tier?: SortOrder
     joinedAt?: SortOrder
+    updatedAt?: SortOrder
     ordersCount?: SortOrder
     totalSpent?: SortOrder
   }
@@ -15874,6 +15901,7 @@ export namespace Prisma {
     lifetimePoints?: SortOrder
     tier?: SortOrder
     joinedAt?: SortOrder
+    updatedAt?: SortOrder
     ordersCount?: SortOrder
     totalSpent?: SortOrder
   }
@@ -15888,6 +15916,7 @@ export namespace Prisma {
     lifetimePoints?: SortOrder
     tier?: SortOrder
     joinedAt?: SortOrder
+    updatedAt?: SortOrder
     ordersCount?: SortOrder
     totalSpent?: SortOrder
   }
@@ -16817,6 +16846,7 @@ export namespace Prisma {
     lifetimePoints?: number
     tier?: string
     joinedAt?: Date | string
+    updatedAt?: Date | string
     ordersCount?: number
     totalSpent?: Decimal | DecimalJsLike | number | string
   }
@@ -16831,6 +16861,7 @@ export namespace Prisma {
     lifetimePoints?: number
     tier?: string
     joinedAt?: Date | string
+    updatedAt?: Date | string
     ordersCount?: number
     totalSpent?: Decimal | DecimalJsLike | number | string
   }
@@ -16861,6 +16892,7 @@ export namespace Prisma {
     lifetimePoints?: IntFieldUpdateOperationsInput | number
     tier?: StringFieldUpdateOperationsInput | string
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     ordersCount?: IntFieldUpdateOperationsInput | number
     totalSpent?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
   }
@@ -16875,6 +16907,7 @@ export namespace Prisma {
     lifetimePoints?: IntFieldUpdateOperationsInput | number
     tier?: StringFieldUpdateOperationsInput | string
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     ordersCount?: IntFieldUpdateOperationsInput | number
     totalSpent?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
   }

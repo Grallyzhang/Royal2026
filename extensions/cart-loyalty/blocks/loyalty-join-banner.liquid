@@ -13,7 +13,7 @@
         <a href="{{ routes.account_login_url }}" class="loyalty-btn loyalty-btn-secondary" style="margin: 0 6px; min-width: 137px;">{{ block.settings.login_text }}</a>
       {% else %}
         <p>Welcome back, {{ customer.first_name }}!</p>
-        <a href="/pages/rewards" class="loyalty-btn loyalty-btn-primary">View My Rewards</a>
+        <a href="{{ block.settings.rewards_link }}" class="loyalty-btn loyalty-btn-primary">View My Rewards</a>
       {% endunless %}
     </div>
   </div>
@@ -74,6 +74,12 @@
       "id": "login_text",
       "label": "Login Button Text",
       "default": "log in"
+    },
+    {
+      "type": "text",
+      "id": "rewards_link",
+      "label": "Rewards Page Link",
+      "default": "/pages/rewards"
     },
     {
       "type": "color",

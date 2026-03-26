@@ -31,14 +31,21 @@ if (host === "localhost") {
     protocol: "wss",
     host: host,
     port: parseInt(process.env.FRONTEND_PORT!) || 8002,
-    clientPort: parseInt(process.env.FRONTEND_PORT!) || 8002,
+    clientPort: 443,
   };
+}
+
+// Ensure Vite doesn't try to bind to the remote IP for HMR
+if (hmrConfig.host !== "localhost") {
+  hmrConfig.host = "localhost";
 }
 
 export default defineConfig({
   server: {
-    allowedHosts: [host ? host : "localhost", "53cfc52.r33.cpolar.top"],
+    allowedHosts: [host, "frqq.zeabur.app", "frqq.zeabur.app:8990"],
     cors: {
+      origin: "*",
+      methods: ["GET", "POST", "OPTIONS"],
       preflightContinue: true,
     },
     port: Number(process.env.PORT || 3000),

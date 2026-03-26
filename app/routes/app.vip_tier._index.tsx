@@ -41,9 +41,9 @@ export async function action({ request }: { request: Request }) {
     include: { benefits: true },
   });
 
-  const tiersJson = tiers.map(tier => {
-    const benefits = tier.benefits.map(b => {
-      let val = {};
+  const tiersJson = tiers.map((tier: any) => {
+    const benefits = tier.benefits.map((b: any) => {
+      let val: any = {};
       try {
         val = JSON.parse(b.value || "{}");
       } catch (e) {}

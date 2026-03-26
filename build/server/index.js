@@ -2,7 +2,7 @@ var _a;
 import { jsx, jsxs, Fragment } from "react/jsx-runtime";
 import { PassThrough } from "stream";
 import { renderToPipeableStream } from "react-dom/server";
-import { ServerRouter, UNSAFE_withComponentProps, Meta, Links, Outlet, ScrollRestoration, Scripts, useLoaderData, useActionData, Form, redirect, Link, UNSAFE_withErrorBoundaryProps, useRouteError, useNavigate, useSubmit, useNavigation, data } from "react-router";
+import { ServerRouter, UNSAFE_withComponentProps, Meta, Links, Outlet, ScrollRestoration, Scripts, data, useLoaderData, useActionData, Form, redirect, Link, UNSAFE_withErrorBoundaryProps, useRouteError, useNavigate, useSubmit, useNavigation } from "react-router";
 import { createReadableStreamFromReadable } from "@react-router/node";
 import { isbot } from "isbot";
 import "@shopify/shopify-app-react-router/adapters/node";
@@ -12,10 +12,15 @@ import { createRequire } from "module";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 import { useState, useEffect, useCallback } from "react";
 import { NavMenu } from "@shopify/app-bridge-react";
-import { AppProvider as AppProvider$1, Page, BlockStack, Card, InlineStack, Text, Button, ProgressBar, Banner, Box, Grid, Badge, Layout, Divider, Checkbox, TextField, Select, RadioButton, Icon, rgbToHsb, hexToRgb, rgbToHex, hsbToRgb, Popover, ColorPicker, Thumbnail, DropZone, Modal, ActionList, FormLayout, ChoiceList, Tag, LegacyStack, useIndexResourceState, IndexTable } from "@shopify/polaris";
-import { InfoIcon, GiftCardIcon, StarIcon, ShareIcon, RedoIcon, PlusIcon, XIcon, DeleteIcon, SearchIcon, EditIcon, DatabaseIcon } from "@shopify/polaris-icons";
+import { AppProvider as AppProvider$1, Page, BlockStack, InlineStack, Button, Box, Badge, Text, Banner, Grid, Card, Layout, Checkbox, TextField, ProgressBar, Divider, Select, RadioButton, Icon, rgbToHsb, hexToRgb, rgbToHex, hsbToRgb, Popover, ColorPicker, Thumbnail, DropZone, Modal, ActionList, FormLayout, ChoiceList, Tag, LegacyStack, useIndexResourceState, IndexTable } from "@shopify/polaris";
+import { InfoIcon, XIcon, GiftCardIcon, StarIcon, PlusIcon, DeleteIcon, SearchIcon, EditIcon } from "@shopify/polaris-icons";
 const require$1 = createRequire(import.meta.url);
-const { PrismaClient } = require$1("./prisma-client2");
+let PrismaClient;
+try {
+  PrismaClient = require$1("./prisma-client2").PrismaClient;
+} catch (e) {
+  PrismaClient = require$1("../../app/prisma-client2").PrismaClient;
+}
 if (process.env.NODE_ENV !== "production") {
   if (!global.prismaGlobal_v2) {
     global.prismaGlobal_v2 = new PrismaClient();
@@ -42,7 +47,7 @@ const shopify = shopifyApp({
 ApiVersion.October25;
 const addDocumentResponseHeaders = shopify.addDocumentResponseHeaders;
 const authenticate = shopify.authenticate;
-shopify.unauthenticated;
+const unauthenticated = shopify.unauthenticated;
 const login = shopify.login;
 shopify.registerWebhooks;
 shopify.sessionStorage;
@@ -115,7 +120,7 @@ const route0 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProper
   __proto__: null,
   default: root
 }, Symbol.toStringTag, { value: "Module" }));
-const action$a = async ({
+const action$c = async ({
   request
 }) => {
   const {
@@ -140,9 +145,58 @@ const action$a = async ({
 };
 const route1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  action: action$a
+  action: action$c
 }, Symbol.toStringTag, { value: "Module" }));
-const action$9 = async ({
+const loader$f = async ({
+  params
+}) => {
+  const customerId = params.customerId;
+  if (!customerId) {
+    throw data({
+      error: "Customer ID is required"
+    }, {
+      status: 400,
+      headers: {
+        "Access-Control-Allow-Origin": "*"
+      }
+    });
+  }
+  const numericId = customerId.replace("gid://shopify/Customer/", "");
+  const globalId = `gid://shopify/Customer/${numericId}`;
+  try {
+    const transactions = await prisma.pointTransaction.findMany({
+      where: {
+        customerId: globalId
+      },
+      orderBy: {
+        createdAt: "desc"
+      },
+      take: 10
+    });
+    return data({
+      transactions
+    }, {
+      headers: {
+        "Access-Control-Allow-Origin": "*"
+      }
+    });
+  } catch (error) {
+    console.error("Error fetching transactions:", error);
+    throw data({
+      error: "Failed to fetch transactions"
+    }, {
+      status: 500,
+      headers: {
+        "Access-Control-Allow-Origin": "*"
+      }
+    });
+  }
+};
+const route2 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  __proto__: null,
+  loader: loader$f
+}, Symbol.toStringTag, { value: "Module" }));
+const action$b = async ({
   request
 }) => {
   const {
@@ -160,9 +214,178 @@ const action$9 = async ({
   }
   return new Response();
 };
-const route2 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route3 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  action: action$9
+  action: action$b
+}, Symbol.toStringTag, { value: "Module" }));
+const action$a = async ({
+  request
+}) => {
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type"
+      }
+    });
+  }
+  if (request.method !== "POST") {
+    return data({
+      error: "Method not allowed"
+    }, {
+      status: 405,
+      headers: {
+        "Access-Control-Allow-Origin": "*"
+      }
+    });
+  }
+  try {
+    const body = await request.json();
+    const {
+      customerId,
+      shop,
+      ruleId,
+      pointsCost,
+      discountCode
+    } = body;
+    if (!customerId || !shop || !pointsCost || !discountCode) {
+      return data({
+        error: "Missing required fields"
+      }, {
+        status: 400,
+        headers: {
+          "Access-Control-Allow-Origin": "*"
+        }
+      });
+    }
+    const numericId = customerId.replace("gid://shopify/Customer/", "");
+    const globalId = `gid://shopify/Customer/${numericId}`;
+    const customer = await prisma.customer.findUnique({
+      where: {
+        id: globalId
+      }
+    });
+    if (!customer || customer.points < parseInt(pointsCost, 10)) {
+      return data({
+        error: "Not enough points"
+      }, {
+        status: 400,
+        headers: {
+          "Access-Control-Allow-Origin": "*"
+        }
+      });
+    }
+    await prisma.customer.update({
+      where: {
+        id: globalId
+      },
+      data: {
+        points: customer.points - parseInt(pointsCost, 10)
+      }
+    });
+    const transaction = await prisma.pointTransaction.create({
+      data: {
+        customerId: globalId,
+        shop,
+        amount: -parseInt(pointsCost, 10),
+        type: "REDEEM",
+        description: discountCode
+      }
+    });
+    const {
+      admin
+    } = await unauthenticated.admin(shop);
+    let discountAmount = 10;
+    let discountType = "FIXED_AMOUNT";
+    const programSetting = await prisma.programSetting.findUnique({
+      where: {
+        shop
+      }
+    });
+    if (programSetting && programSetting.waysToRedeem) {
+      try {
+        const rules = JSON.parse(programSetting.waysToRedeem);
+        const rule = rules.find((r) => r.id === ruleId);
+        if (rule && rule.settings) {
+          if (rule.type === "AMOUNT_DISCOUNT" && rule.settings.discountAmount) {
+            discountAmount = rule.settings.discountAmount;
+            discountType = "FIXED_AMOUNT";
+          } else if (rule.type === "PERCENTAGE_OFF" && rule.settings.discountAmount) {
+            discountAmount = rule.settings.discountAmount / 100;
+            discountType = "PERCENTAGE";
+          }
+        }
+      } catch (e) {
+        console.error("Error parsing waysToRedeem", e);
+      }
+    }
+    const basicCodeDiscount = {
+      title: "Loyalty Reward",
+      code: discountCode,
+      startsAt: (/* @__PURE__ */ new Date()).toISOString(),
+      customerSelection: {
+        customers: {
+          add: [globalId]
+        }
+      },
+      customerGets: {
+        value: discountType === "PERCENTAGE" ? {
+          percentage: discountAmount
+        } : {
+          discountAmount: {
+            amount: discountAmount,
+            appliesOnEachItem: false
+          }
+        },
+        items: {
+          all: true
+        }
+      },
+      usageLimit: 1,
+      appliesOncePerCustomer: true
+    };
+    const response = await admin.graphql(`
+      mutation discountCodeBasicCreate($basicCodeDiscount: DiscountCodeBasicInput!) {
+        discountCodeBasicCreate(basicCodeDiscount: $basicCodeDiscount) {
+          userErrors {
+            field
+            message
+          }
+        }
+      }
+    `, {
+      variables: {
+        basicCodeDiscount
+      }
+    });
+    const responseJson = await response.json();
+    console.log("Discount creation response:", JSON.stringify(responseJson));
+    return data({
+      success: true,
+      transaction,
+      discountCode
+    }, {
+      headers: {
+        "Access-Control-Allow-Origin": "*"
+      }
+    });
+  } catch (error) {
+    console.error("Error redeeming points:", error);
+    return data({
+      error: "Internal server error"
+    }, {
+      status: 500,
+      headers: {
+        "Access-Control-Allow-Origin": "*"
+      }
+    });
+  }
+};
+const route4 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  __proto__: null,
+  action: action$a
 }, Symbol.toStringTag, { value: "Module" }));
 function loginErrorMessage(loginErrors) {
   if ((loginErrors == null ? void 0 : loginErrors.shop) === LoginErrorType.MissingShop) {
@@ -172,7 +395,7 @@ function loginErrorMessage(loginErrors) {
   }
   return {};
 }
-const loader$f = async ({
+const loader$e = async ({
   request
 }) => {
   const errors = loginErrorMessage(await login(request));
@@ -180,7 +403,7 @@ const loader$f = async ({
     errors
   };
 };
-const action$8 = async ({
+const action$9 = async ({
   request
 }) => {
   const errors = loginErrorMessage(await login(request));
@@ -207,7 +430,7 @@ const route$1 = UNSAFE_withComponentProps(function Auth() {
             label: "Shop domain",
             details: "example.myshopify.com",
             value: shop,
-            onChange: (e) => setShop(e.currentTarget.value),
+            onChange: (e) => setShop(e.currentTarget.value || ""),
             autocomplete: "on",
             error: errors.shop
           }), /* @__PURE__ */ jsx("s-button", {
@@ -219,13 +442,135 @@ const route$1 = UNSAFE_withComponentProps(function Auth() {
     })
   });
 });
-const route3 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route5 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  action: action$8,
+  action: action$9,
   default: route$1,
-  loader: loader$f
+  loader: loader$e
 }, Symbol.toStringTag, { value: "Module" }));
-const loader$e = async ({
+const action$8 = async ({
+  request
+}) => {
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type"
+      }
+    });
+  }
+  if (request.method !== "POST") {
+    return data({
+      error: "Method not allowed"
+    }, {
+      status: 405,
+      headers: {
+        "Access-Control-Allow-Origin": "*"
+      }
+    });
+  }
+  try {
+    const body = await request.json();
+    const {
+      customerId,
+      shop,
+      type,
+      points,
+      description
+    } = body;
+    if (!customerId || !shop || !type || points === void 0) {
+      return data({
+        error: "Missing required fields"
+      }, {
+        status: 400,
+        headers: {
+          "Access-Control-Allow-Origin": "*"
+        }
+      });
+    }
+    const numericId = customerId.replace("gid://shopify/Customer/", "");
+    const globalId = `gid://shopify/Customer/${numericId}`;
+    if (type !== "PLACE_ORDER") {
+      const existing = await prisma.pointTransaction.findFirst({
+        where: {
+          customerId: globalId,
+          type: "EARN",
+          description: type
+          // we store the ruleType in description
+        }
+      });
+      if (existing) {
+        return data({
+          error: "Task already completed"
+        }, {
+          status: 400,
+          headers: {
+            "Access-Control-Allow-Origin": "*"
+          }
+        });
+      }
+    }
+    const transaction = await prisma.pointTransaction.create({
+      data: {
+        customerId: globalId,
+        shop,
+        amount: parseInt(points, 10),
+        type: "EARN",
+        description: type
+      }
+    });
+    const customer = await prisma.customer.findUnique({
+      where: {
+        id: globalId
+      }
+    });
+    if (customer) {
+      await prisma.customer.update({
+        where: {
+          id: globalId
+        },
+        data: {
+          points: customer.points + parseInt(points, 10),
+          lifetimePoints: customer.lifetimePoints + parseInt(points, 10)
+        }
+      });
+    } else {
+      await prisma.customer.create({
+        data: {
+          id: globalId,
+          shop,
+          points: parseInt(points, 10),
+          lifetimePoints: parseInt(points, 10)
+        }
+      });
+    }
+    return data({
+      success: true,
+      transaction
+    }, {
+      headers: {
+        "Access-Control-Allow-Origin": "*"
+      }
+    });
+  } catch (error) {
+    console.error("Error earning points:", error);
+    return data({
+      error: "Internal server error"
+    }, {
+      status: 500,
+      headers: {
+        "Access-Control-Allow-Origin": "*"
+      }
+    });
+  }
+};
+const route6 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  __proto__: null,
+  action: action$8
+}, Symbol.toStringTag, { value: "Module" }));
+const loader$d = async ({
   request
 }) => {
   await authenticate.admin(request);
@@ -234,10 +579,10 @@ const loader$e = async ({
 const headers$1 = (headersArgs) => {
   return boundary.headers(headersArgs);
 };
-const route4 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route7 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   headers: headers$1,
-  loader: loader$e
+  loader: loader$d
 }, Symbol.toStringTag, { value: "Module" }));
 const index = "_index_1hqgz_1";
 const heading = "_heading_1hqgz_21";
@@ -259,7 +604,7 @@ const styles = {
   button,
   list
 };
-const loader$d = async ({
+const loader$c = async ({
   request
 }) => {
   const url = new URL(request.url);
@@ -323,10 +668,10 @@ const route = UNSAFE_withComponentProps(function App2() {
     })
   });
 });
-const route5 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route8 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: route,
-  loader: loader$d
+  loader: loader$c
 }, Symbol.toStringTag, { value: "Module" }));
 const polarisStyles = "/assets/styles-x1cbIzLV.css";
 const Polaris = /* @__PURE__ */ JSON.parse('{"ActionMenu":{"Actions":{"moreActions":"More actions"},"RollupActions":{"rollupButton":"View actions"}},"ActionList":{"SearchField":{"clearButtonLabel":"Clear","search":"Search","placeholder":"Search actions"}},"Avatar":{"label":"Avatar","labelWithInitials":"Avatar with initials {initials}"},"Autocomplete":{"spinnerAccessibilityLabel":"Loading","ellipsis":"{content}…"},"Badge":{"PROGRESS_LABELS":{"incomplete":"Incomplete","partiallyComplete":"Partially complete","complete":"Complete"},"TONE_LABELS":{"info":"Info","success":"Success","warning":"Warning","critical":"Critical","attention":"Attention","new":"New","readOnly":"Read-only","enabled":"Enabled"},"progressAndTone":"{toneLabel} {progressLabel}"},"Banner":{"dismissButton":"Dismiss notification"},"Button":{"spinnerAccessibilityLabel":"Loading"},"Common":{"checkbox":"checkbox","undo":"Undo","cancel":"Cancel","clear":"Clear","close":"Close","submit":"Submit","more":"More"},"ContextualSaveBar":{"save":"Save","discard":"Discard"},"DataTable":{"sortAccessibilityLabel":"sort {direction} by","navAccessibilityLabel":"Scroll table {direction} one column","totalsRowHeading":"Totals","totalRowHeading":"Total"},"DatePicker":{"previousMonth":"Show previous month, {previousMonthName} {showPreviousYear}","nextMonth":"Show next month, {nextMonth} {nextYear}","today":"Today ","start":"Start of range","end":"End of range","months":{"january":"January","february":"February","march":"March","april":"April","may":"May","june":"June","july":"July","august":"August","september":"September","october":"October","november":"November","december":"December"},"days":{"monday":"Monday","tuesday":"Tuesday","wednesday":"Wednesday","thursday":"Thursday","friday":"Friday","saturday":"Saturday","sunday":"Sunday"},"daysAbbreviated":{"monday":"Mo","tuesday":"Tu","wednesday":"We","thursday":"Th","friday":"Fr","saturday":"Sa","sunday":"Su"}},"DiscardConfirmationModal":{"title":"Discard all unsaved changes","message":"If you discard changes, you’ll delete any edits you made since you last saved.","primaryAction":"Discard changes","secondaryAction":"Continue editing"},"DropZone":{"single":{"overlayTextFile":"Drop file to upload","overlayTextImage":"Drop image to upload","overlayTextVideo":"Drop video to upload","actionTitleFile":"Add file","actionTitleImage":"Add image","actionTitleVideo":"Add video","actionHintFile":"or drop file to upload","actionHintImage":"or drop image to upload","actionHintVideo":"or drop video to upload","labelFile":"Upload file","labelImage":"Upload image","labelVideo":"Upload video"},"allowMultiple":{"overlayTextFile":"Drop files to upload","overlayTextImage":"Drop images to upload","overlayTextVideo":"Drop videos to upload","actionTitleFile":"Add files","actionTitleImage":"Add images","actionTitleVideo":"Add videos","actionHintFile":"or drop files to upload","actionHintImage":"or drop images to upload","actionHintVideo":"or drop videos to upload","labelFile":"Upload files","labelImage":"Upload images","labelVideo":"Upload videos"},"errorOverlayTextFile":"File type is not valid","errorOverlayTextImage":"Image type is not valid","errorOverlayTextVideo":"Video type is not valid"},"EmptySearchResult":{"altText":"Empty search results"},"Frame":{"skipToContent":"Skip to content","navigationLabel":"Navigation","Navigation":{"closeMobileNavigationLabel":"Close navigation"}},"FullscreenBar":{"back":"Back","accessibilityLabel":"Exit fullscreen mode"},"Filters":{"moreFilters":"More filters","moreFiltersWithCount":"More filters ({count})","filter":"Filter {resourceName}","noFiltersApplied":"No filters applied","cancel":"Cancel","done":"Done","clearAllFilters":"Clear all filters","clear":"Clear","clearLabel":"Clear {filterName}","addFilter":"Add filter","clearFilters":"Clear all","searchInView":"in:{viewName}"},"FilterPill":{"clear":"Clear","unsavedChanges":"Unsaved changes - {label}"},"IndexFilters":{"searchFilterTooltip":"Search and filter","searchFilterTooltipWithShortcut":"Search and filter (F)","searchFilterAccessibilityLabel":"Search and filter results","sort":"Sort your results","addView":"Add a new view","newView":"Custom search","SortButton":{"ariaLabel":"Sort the results","tooltip":"Sort","title":"Sort by","sorting":{"asc":"Ascending","desc":"Descending","az":"A-Z","za":"Z-A"}},"EditColumnsButton":{"tooltip":"Edit columns","accessibilityLabel":"Customize table column order and visibility"},"UpdateButtons":{"cancel":"Cancel","update":"Update","save":"Save","saveAs":"Save as","modal":{"title":"Save view as","label":"Name","sameName":"A view with this name already exists. Please choose a different name.","save":"Save","cancel":"Cancel"}}},"IndexProvider":{"defaultItemSingular":"Item","defaultItemPlural":"Items","allItemsSelected":"All {itemsLength}+ {resourceNamePlural} are selected","selected":"{selectedItemsCount} selected","a11yCheckboxDeselectAllSingle":"Deselect {resourceNameSingular}","a11yCheckboxSelectAllSingle":"Select {resourceNameSingular}","a11yCheckboxDeselectAllMultiple":"Deselect all {itemsLength} {resourceNamePlural}","a11yCheckboxSelectAllMultiple":"Select all {itemsLength} {resourceNamePlural}"},"IndexTable":{"emptySearchTitle":"No {resourceNamePlural} found","emptySearchDescription":"Try changing the filters or search term","onboardingBadgeText":"New","resourceLoadingAccessibilityLabel":"Loading {resourceNamePlural}…","selectAllLabel":"Select all {resourceNamePlural}","selected":"{selectedItemsCount} selected","undo":"Undo","selectAllItems":"Select all {itemsLength}+ {resourceNamePlural}","selectItem":"Select {resourceName}","selectButtonText":"Select","sortAccessibilityLabel":"sort {direction} by"},"Loading":{"label":"Page loading bar"},"Modal":{"iFrameTitle":"body markup","modalWarning":"These required properties are missing from Modal: {missingProps}"},"Page":{"Header":{"rollupActionsLabel":"View actions for {title}","pageReadyAccessibilityLabel":"{title}. This page is ready"}},"Pagination":{"previous":"Previous","next":"Next","pagination":"Pagination"},"ProgressBar":{"negativeWarningMessage":"Values passed to the progress prop shouldn’t be negative. Resetting {progress} to 0.","exceedWarningMessage":"Values passed to the progress prop shouldn’t exceed 100. Setting {progress} to 100."},"ResourceList":{"sortingLabel":"Sort by","defaultItemSingular":"item","defaultItemPlural":"items","showing":"Showing {itemsCount} {resource}","showingTotalCount":"Showing {itemsCount} of {totalItemsCount} {resource}","loading":"Loading {resource}","selected":"{selectedItemsCount} selected","allItemsSelected":"All {itemsLength}+ {resourceNamePlural} in your store are selected","allFilteredItemsSelected":"All {itemsLength}+ {resourceNamePlural} in this filter are selected","selectAllItems":"Select all {itemsLength}+ {resourceNamePlural} in your store","selectAllFilteredItems":"Select all {itemsLength}+ {resourceNamePlural} in this filter","emptySearchResultTitle":"No {resourceNamePlural} found","emptySearchResultDescription":"Try changing the filters or search term","selectButtonText":"Select","a11yCheckboxDeselectAllSingle":"Deselect {resourceNameSingular}","a11yCheckboxSelectAllSingle":"Select {resourceNameSingular}","a11yCheckboxDeselectAllMultiple":"Deselect all {itemsLength} {resourceNamePlural}","a11yCheckboxSelectAllMultiple":"Select all {itemsLength} {resourceNamePlural}","Item":{"actionsDropdownLabel":"Actions for {accessibilityLabel}","actionsDropdown":"Actions dropdown","viewItem":"View details for {itemName}"},"BulkActions":{"actionsActivatorLabel":"Actions","moreActionsActivatorLabel":"More actions"}},"SkeletonPage":{"loadingLabel":"Page loading"},"Tabs":{"newViewAccessibilityLabel":"Create new view","newViewTooltip":"Create view","toggleTabsLabel":"More views","Tab":{"rename":"Rename view","duplicate":"Duplicate view","edit":"Edit view","editColumns":"Edit columns","delete":"Delete view","copy":"Copy of {name}","deleteModal":{"title":"Delete view?","description":"This can’t be undone. {viewName} view will no longer be available in your admin.","cancel":"Cancel","delete":"Delete view"}},"RenameModal":{"title":"Rename view","label":"Name","cancel":"Cancel","create":"Save","errors":{"sameName":"A view with this name already exists. Please choose a different name."}},"DuplicateModal":{"title":"Duplicate view","label":"Name","cancel":"Cancel","create":"Create view","errors":{"sameName":"A view with this name already exists. Please choose a different name."}},"CreateViewModal":{"title":"Create new view","label":"Name","cancel":"Cancel","create":"Create view","errors":{"sameName":"A view with this name already exists. Please choose a different name."}}},"Tag":{"ariaLabel":"Remove {children}"},"TextField":{"characterCount":"{count} characters","characterCountWithMaxLength":"{count} of {limit} characters used"},"TooltipOverlay":{"accessibilityLabel":"Tooltip: {label}"},"TopBar":{"toggleMenuLabel":"Toggle menu","SearchField":{"clearButtonLabel":"Clear","search":"Search"}},"MediaCard":{"dismissButton":"Dismiss","popoverButton":"Actions"},"VideoThumbnail":{"playButtonA11yLabel":{"default":"Play video","defaultWithDuration":"Play video of length {duration}","duration":{"hours":{"other":{"only":"{hourCount} hours","andMinutes":"{hourCount} hours and {minuteCount} minutes","andMinute":"{hourCount} hours and {minuteCount} minute","minutesAndSeconds":"{hourCount} hours, {minuteCount} minutes, and {secondCount} seconds","minutesAndSecond":"{hourCount} hours, {minuteCount} minutes, and {secondCount} second","minuteAndSeconds":"{hourCount} hours, {minuteCount} minute, and {secondCount} seconds","minuteAndSecond":"{hourCount} hours, {minuteCount} minute, and {secondCount} second","andSeconds":"{hourCount} hours and {secondCount} seconds","andSecond":"{hourCount} hours and {secondCount} second"},"one":{"only":"{hourCount} hour","andMinutes":"{hourCount} hour and {minuteCount} minutes","andMinute":"{hourCount} hour and {minuteCount} minute","minutesAndSeconds":"{hourCount} hour, {minuteCount} minutes, and {secondCount} seconds","minutesAndSecond":"{hourCount} hour, {minuteCount} minutes, and {secondCount} second","minuteAndSeconds":"{hourCount} hour, {minuteCount} minute, and {secondCount} seconds","minuteAndSecond":"{hourCount} hour, {minuteCount} minute, and {secondCount} second","andSeconds":"{hourCount} hour and {secondCount} seconds","andSecond":"{hourCount} hour and {secondCount} second"}},"minutes":{"other":{"only":"{minuteCount} minutes","andSeconds":"{minuteCount} minutes and {secondCount} seconds","andSecond":"{minuteCount} minutes and {secondCount} second"},"one":{"only":"{minuteCount} minute","andSeconds":"{minuteCount} minute and {secondCount} seconds","andSecond":"{minuteCount} minute and {secondCount} second"}},"seconds":{"other":"{secondCount} seconds","one":"{secondCount} second"}}}}}');
@@ -337,7 +682,7 @@ const links = () => [{
   rel: "stylesheet",
   href: polarisStyles
 }];
-const loader$c = async ({
+const loader$b = async ({
   request
 }) => {
   await authenticate.admin(request);
@@ -369,9 +714,6 @@ const app = UNSAFE_withComponentProps(function App3() {
           to: "/app/customers",
           children: "Customers"
         }), /* @__PURE__ */ jsx(Link, {
-          to: "/app/loyalty_account",
-          children: "Loyalty Account"
-        }), /* @__PURE__ */ jsx(Link, {
           to: "/app/referrals",
           children: "Referrals"
         }), /* @__PURE__ */ jsx(Link, {
@@ -388,15 +730,15 @@ const ErrorBoundary = UNSAFE_withErrorBoundaryProps(function ErrorBoundary2() {
 const headers = (headersArgs) => {
   return boundary.headers(headersArgs);
 };
-const route6 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route9 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   ErrorBoundary,
   default: app,
   headers,
   links,
-  loader: loader$c
+  loader: loader$b
 }, Symbol.toStringTag, { value: "Module" }));
-const loader$b = async ({
+const loader$a = async ({
   request
 }) => {
   const {
@@ -434,32 +776,15 @@ const app_customize_storefront = UNSAFE_withComponentProps(function CustomizeSto
       // Placeholder or upload asset
       url: "/app/general_style"
     }, {
-      title: "Cart: Earn and redeem points",
-      description: "Show points earned and redeem options in the cart drawer or cart page.",
-      status: (settings == null ? void 0 : settings.redeemInCart) ? "Active" : "Inactive",
-      image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/cart-earn-redeem.png?v=1731654321",
-      url: "/app/cart_loyalty"
-    }, {
-      title: "Cart: Upsell paid membership",
-      description: "Upsell the paid membership with 1 click in the cart drawer or cart page.",
-      status: "Inactive",
-      image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/cart-upsell.png?v=1731654321"
-    }, {
       title: "Dedicated loyalty page",
       description: "Encourage customers to sign up, show ways to earn and redeem with a dedicated page.",
-      status: "6 / 7 active",
+      status: (settings == null ? void 0 : settings.dedicatedPage) ? "Active" : "Inactive",
       image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/dedicated-page.png?v=1731654321",
       url: "/app/dedicated_page"
     }, {
-      title: "Thank you page: Join program & Refer a friend",
-      description: "Encourage customers to join the loyalty program and/or refer a friend on the Thank you page.",
-      status: "0 / 2 active",
-      image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/thank-you-page.png?v=1731654321",
-      upgrade: true
-    }, {
       title: "Product page: Earning points",
       description: "Show the number of points the customer will earn on the purchase.",
-      status: "Active",
+      status: (settings == null ? void 0 : settings.productPage) ? "Active" : "Inactive",
       image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/product-page.png?v=1731654321",
       url: "/app/product_earning"
     }, {
@@ -471,65 +796,10 @@ const app_customize_storefront = UNSAFE_withComponentProps(function CustomizeSto
   }, {
     title: "New customer accounts",
     items: [{
-      title: "Loyalty Account Page",
-      description: "Show current point balance, ways to earn and redeem on a the dedicated page in customer accounts.",
-      status: "Inactive",
-      image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/loyalty-account-page.png?v=1731654321",
-      upgrade: true
-    }, {
       title: "Orders & Profile page: Point balance",
       description: "Show the point balance on the Orders and/or Profile page.",
-      status: "Inactive",
+      status: (settings == null ? void 0 : settings.customerAccounts) ? "Active" : "Inactive",
       image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/orders-profile-page.png?v=1731654321",
-      upgrade: true
-    }, {
-      title: "Order Status page: Points earned",
-      description: "Show the number of points earned for an order on the Order Status page.",
-      status: "Inactive",
-      image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/order-status-page.png?v=1731654321",
-      upgrade: true
-    }, {
-      title: "Profile page: Paid membership",
-      description: "Let customers subscribe to a paid membership plan or cancel their existing paid membership.",
-      status: "Inactive",
-      image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/profile-page.png?v=1731654321",
-      upgrade: true
-    }]
-  }, {
-    title: "Classic customer accounts",
-    items: [{
-      title: "Account page: Point balance",
-      description: "Show current point balance, ways to earn and redeem on the account page.",
-      status: "Inactive",
-      image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/classic-account-page.png?v=1731654321",
-      upgrade: true
-    }, {
-      title: "Account page: Paid membership",
-      description: "Let customers subscribe to a paid membership plan or cancel their existing paid membership.",
-      status: "Inactive",
-      image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/classic-paid-membership.png?v=1731654321",
-      upgrade: true
-    }]
-  }, {
-    title: "Checkout",
-    banner: "Available only on the Shopify Plus plan.",
-    items: [{
-      title: "Redeem rewards at checkout",
-      description: "Let customers redeem points for rewards at checkout",
-      status: "Inactive",
-      image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/checkout-redeem.png?v=1731654321",
-      upgrade: true
-    }, {
-      title: "Potential points earned",
-      description: "Show the number of points the customer will earn with the purchase at Checkout",
-      status: "Inactive",
-      image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/checkout-points.png?v=1731654321",
-      upgrade: true
-    }, {
-      title: "Paid membership upsell",
-      description: "Upsell paid membership at Checkout",
-      status: "Inactive",
-      image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/checkout-upsell.png?v=1731654321",
       upgrade: true
     }]
   }];
@@ -537,47 +807,16 @@ const app_customize_storefront = UNSAFE_withComponentProps(function CustomizeSto
     title: "Customize storefront",
     children: /* @__PURE__ */ jsxs(BlockStack, {
       gap: "500",
-      children: [/* @__PURE__ */ jsx(Card, {
-        children: /* @__PURE__ */ jsxs(BlockStack, {
-          gap: "400",
-          children: [/* @__PURE__ */ jsxs(InlineStack, {
-            align: "space-between",
-            children: [/* @__PURE__ */ jsxs(Text, {
-              as: "h2",
-              variant: "bodyMd",
-              fontWeight: "medium",
-              children: ["2/6 Steps ", /* @__PURE__ */ jsx("strong", {
-                children: "Set up points program"
-              })]
-            }), /* @__PURE__ */ jsxs(InlineStack, {
-              gap: "200",
-              children: [/* @__PURE__ */ jsx(Button, {
-                size: "slim",
-                children: "Skip"
-              }), /* @__PURE__ */ jsx(Button, {
-                variant: "primary",
-                size: "slim",
-                tone: "critical",
-                children: "Next"
-              })]
-            })]
-          }), /* @__PURE__ */ jsx(ProgressBar, {
-            progress: 33,
-            size: "small",
-            tone: "highlight"
-          })]
-        })
-      }), /* @__PURE__ */ jsxs(Banner, {
-        title: "Need help customizing the storefront?",
-        tone: "info",
-        onDismiss: () => {
-        },
-        children: [/* @__PURE__ */ jsx("p", {
-          children: "We're happy to help you activate the app on the storefront and make any styling changes. Free of charge."
+      children: [/* @__PURE__ */ jsxs(InlineStack, {
+        align: "start",
+        children: [/* @__PURE__ */ jsx(Button, {
+          onClick: () => window.open(`https://${settings.shop}/admin/themes/current/editor?context=apps`, "_blank"),
+          children: "App Embed"
         }), /* @__PURE__ */ jsx(Box, {
-          paddingBlockStart: "200",
-          children: /* @__PURE__ */ jsx(Button, {
-            children: "Set up help"
+          paddingInlineStart: "200",
+          children: /* @__PURE__ */ jsx(Badge, {
+            tone: settings.appEmbed ? "success" : void 0,
+            children: settings.appEmbed ? "Active" : "Inactive"
           })
         })]
       }), sections.map((section, sectionIndex) => /* @__PURE__ */ jsx(Box, {
@@ -659,14 +898,12 @@ const app_customize_storefront = UNSAFE_withComponentProps(function CustomizeSto
                           tone: "subdued",
                           children: item.description
                         })
-                      }), /* @__PURE__ */ jsxs(InlineStack, {
+                      }), /* @__PURE__ */ jsx(InlineStack, {
                         gap: "200",
-                        children: [/* @__PURE__ */ jsx(Button, {
+                        children: /* @__PURE__ */ jsx(Button, {
                           onClick: () => item.url && navigate(item.url),
                           children: "Customize"
-                        }), item.upgrade && /* @__PURE__ */ jsx(Button, {
-                          children: "Upgrade"
-                        })]
+                        })
                       })]
                     })
                   })]
@@ -679,337 +916,9 @@ const app_customize_storefront = UNSAFE_withComponentProps(function CustomizeSto
     })
   });
 });
-const route7 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route10 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: app_customize_storefront,
-  loader: loader$b
-}, Symbol.toStringTag, { value: "Module" }));
-function LoyaltyAccountPage({
-  customer,
-  vipTiers,
-  pointsExpiration,
-  recentActivity,
-  redeemRewards,
-  earnPoints
-}) {
-  const [copiedReferral, setCopiedReferral] = useState(false);
-  const currentTier = vipTiers.find((tier) => tier.name === customer.tier) || vipTiers[0];
-  const nextTier = vipTiers.find((tier) => tier.entryPoints > customer.lifetimePoints);
-  const progressToNext = nextTier ? customer.lifetimePoints / nextTier.entryPoints * 100 : 100;
-  const pointsToNext = nextTier ? nextTier.entryPoints - customer.lifetimePoints : 0;
-  const handleCopyReferral = () => {
-    navigator.clipboard.writeText(`https://www.mooncool.com?referral_code=${customer.referralCode}`);
-    setCopiedReferral(true);
-    setTimeout(() => setCopiedReferral(false), 2e3);
-  };
-  return /* @__PURE__ */ jsx(Page, { title: "Loyalty Account", children: /* @__PURE__ */ jsx(Layout, { children: /* @__PURE__ */ jsxs(Layout.Section, { children: [
-    /* @__PURE__ */ jsx(Card, { children: /* @__PURE__ */ jsx(BlockStack, { gap: "400", children: /* @__PURE__ */ jsxs(InlineStack, { align: "space-between", blockAlign: "center", children: [
-      /* @__PURE__ */ jsxs(BlockStack, { gap: "200", children: [
-        /* @__PURE__ */ jsxs(InlineStack, { gap: "200", blockAlign: "center", children: [
-          /* @__PURE__ */ jsx(GiftCardIcon, {}),
-          /* @__PURE__ */ jsx(Text, { as: "span", variant: "bodyMd", children: "You have:" }),
-          /* @__PURE__ */ jsxs(Text, { as: "span", variant: "headingMd", fontWeight: "bold", children: [
-            customer.points,
-            " points"
-          ] })
-        ] }),
-        pointsExpiration && /* @__PURE__ */ jsxs(Text, { as: "span", tone: "subdued", children: [
-          pointsExpiration.points,
-          " Points expire on: ",
-          pointsExpiration.expiryDate
-        ] })
-      ] }),
-      /* @__PURE__ */ jsx(Button, { variant: "primary", children: "Redeem points" })
-    ] }) }) }),
-    /* @__PURE__ */ jsx(Card, { children: /* @__PURE__ */ jsxs(BlockStack, { gap: "400", children: [
-      /* @__PURE__ */ jsxs(InlineStack, { gap: "200", blockAlign: "center", children: [
-        /* @__PURE__ */ jsx(StarIcon, {}),
-        /* @__PURE__ */ jsx(Text, { as: "h2", variant: "headingMd", children: "VIP Tiers" })
-      ] }),
-      /* @__PURE__ */ jsxs(InlineStack, { align: "space-between", blockAlign: "center", children: [
-        /* @__PURE__ */ jsxs(BlockStack, { gap: "200", children: [
-          /* @__PURE__ */ jsx(Text, { as: "span", tone: "subdued", children: "Current Tier" }),
-          /* @__PURE__ */ jsx(Text, { as: "span", variant: "headingMd", fontWeight: "bold", children: currentTier.name })
-        ] }),
-        currentTier.icon && /* @__PURE__ */ jsx(Box, { width: "44px", children: /* @__PURE__ */ jsx(
-          "img",
-          {
-            src: currentTier.icon,
-            alt: currentTier.name,
-            style: { width: "100%", height: "100%", objectFit: "contain" }
-          }
-        ) })
-      ] }),
-      nextTier && /* @__PURE__ */ jsxs(Fragment, { children: [
-        /* @__PURE__ */ jsx(
-          ProgressBar,
-          {
-            progress: progressToNext,
-            size: "medium",
-            tone: "highlight"
-          }
-        ),
-        /* @__PURE__ */ jsxs(Text, { as: "span", tone: "subdued", children: [
-          "Earn ",
-          pointsToNext,
-          " to reach ",
-          nextTier.name
-        ] })
-      ] }),
-      /* @__PURE__ */ jsxs(BlockStack, { gap: "200", children: [
-        /* @__PURE__ */ jsx(Text, { as: "span", tone: "subdued", children: "Benefits" }),
-        /* @__PURE__ */ jsx("ul", { style: { margin: 0, paddingLeft: "20px" }, children: currentTier.benefits.map((benefit, index2) => /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx(Text, { as: "span", variant: "bodyMd", children: benefit }) }, index2)) })
-      ] })
-    ] }) }),
-    /* @__PURE__ */ jsx(Card, { children: /* @__PURE__ */ jsxs(BlockStack, { gap: "400", children: [
-      /* @__PURE__ */ jsxs(InlineStack, { gap: "200", blockAlign: "center", children: [
-        /* @__PURE__ */ jsx(ShareIcon, {}),
-        /* @__PURE__ */ jsx(Text, { as: "h2", variant: "headingMd", children: "Refer a friend" })
-      ] }),
-      /* @__PURE__ */ jsx(Text, { as: "span", tone: "subdued", children: "Share your referral link with your friends and earn rewards when they make a purchase." }),
-      /* @__PURE__ */ jsx(Box, { background: "bg-surface-secondary", padding: "200", borderRadius: "200", children: /* @__PURE__ */ jsxs(InlineStack, { align: "space-between", blockAlign: "center", children: [
-        /* @__PURE__ */ jsxs(Text, { as: "span", variant: "bodyMd", breakWord: true, children: [
-          "https://www.mooncool.com?referral_code=",
-          customer.referralCode
-        ] }),
-        /* @__PURE__ */ jsx(
-          Button,
-          {
-            size: "slim",
-            onClick: handleCopyReferral,
-            variant: copiedReferral ? "plain" : "primary",
-            children: copiedReferral ? "Copied!" : "Copy link"
-          }
-        )
-      ] }) })
-    ] }) }),
-    /* @__PURE__ */ jsx(Card, { children: /* @__PURE__ */ jsxs(BlockStack, { gap: "400", children: [
-      /* @__PURE__ */ jsxs(InlineStack, { gap: "200", blockAlign: "center", children: [
-        /* @__PURE__ */ jsx(StarIcon, {}),
-        /* @__PURE__ */ jsx(Text, { as: "h2", variant: "headingMd", children: "Activity" })
-      ] }),
-      /* @__PURE__ */ jsx(BlockStack, { gap: "200", children: recentActivity.map((activity) => /* @__PURE__ */ jsxs(Box, { children: [
-        /* @__PURE__ */ jsxs(InlineStack, { align: "space-between", blockAlign: "center", children: [
-          /* @__PURE__ */ jsxs(BlockStack, { gap: "100", children: [
-            /* @__PURE__ */ jsx(Text, { as: "span", variant: "bodyMd", fontWeight: "bold", children: activity.title }),
-            /* @__PURE__ */ jsx(Text, { as: "span", tone: "subdued", variant: "bodySm", children: activity.date })
-          ] }),
-          /* @__PURE__ */ jsxs(Text, { as: "span", variant: "bodyMd", fontWeight: "bold", tone: "success", children: [
-            "+",
-            activity.points,
-            " points"
-          ] })
-        ] }),
-        /* @__PURE__ */ jsx(Divider, {})
-      ] }, activity.id)) })
-    ] }) }),
-    /* @__PURE__ */ jsx(Card, { children: /* @__PURE__ */ jsxs(BlockStack, { gap: "400", children: [
-      /* @__PURE__ */ jsxs(InlineStack, { gap: "200", blockAlign: "center", children: [
-        /* @__PURE__ */ jsx(RedoIcon, {}),
-        /* @__PURE__ */ jsx(Text, { as: "h2", variant: "headingMd", children: "Redeem Rewards" })
-      ] }),
-      /* @__PURE__ */ jsx(BlockStack, { gap: "200", children: redeemRewards.map((reward) => /* @__PURE__ */ jsx(
-        Box,
-        {
-          background: "bg-surface-secondary",
-          padding: "300",
-          children: /* @__PURE__ */ jsxs(InlineStack, { align: "space-between", blockAlign: "center", children: [
-            /* @__PURE__ */ jsxs(BlockStack, { gap: "100", children: [
-              /* @__PURE__ */ jsx(Text, { as: "span", variant: "bodyMd", fontWeight: "bold", children: reward.title }),
-              /* @__PURE__ */ jsxs(Text, { as: "span", tone: "subdued", variant: "bodySm", children: [
-                reward.pointsCost,
-                " points"
-              ] })
-            ] }),
-            /* @__PURE__ */ jsx(
-              Button,
-              {
-                size: "slim",
-                disabled: customer.points < reward.pointsCost,
-                children: "Redeem"
-              }
-            )
-          ] })
-        },
-        reward.id
-      )) })
-    ] }) }),
-    /* @__PURE__ */ jsx(Card, { children: /* @__PURE__ */ jsxs(BlockStack, { gap: "400", children: [
-      /* @__PURE__ */ jsxs(InlineStack, { gap: "200", blockAlign: "center", children: [
-        /* @__PURE__ */ jsx(PlusIcon, {}),
-        /* @__PURE__ */ jsx(Text, { as: "h2", variant: "headingMd", children: "Earn Points" })
-      ] }),
-      /* @__PURE__ */ jsx(BlockStack, { gap: "200", children: earnPoints.map((earn) => /* @__PURE__ */ jsx(
-        Box,
-        {
-          background: "bg-surface-secondary",
-          padding: "300",
-          children: /* @__PURE__ */ jsxs(InlineStack, { align: "space-between", blockAlign: "center", children: [
-            /* @__PURE__ */ jsxs(BlockStack, { gap: "100", children: [
-              /* @__PURE__ */ jsx(Text, { as: "span", variant: "bodyMd", fontWeight: "bold", children: earn.title }),
-              /* @__PURE__ */ jsxs(Text, { as: "span", tone: "subdued", variant: "bodySm", children: [
-                earn.points,
-                " points"
-              ] })
-            ] }),
-            earn.isCompleted ? /* @__PURE__ */ jsx(Badge, { tone: "success", children: "Completed" }) : earn.actionUrl ? /* @__PURE__ */ jsx(Button, { size: "slim", url: earn.actionUrl, children: earn.title.includes("Follow") ? "Follow" : "Complete" }) : /* @__PURE__ */ jsx(Button, { size: "slim", disabled: true, children: "Complete" })
-          ] })
-        },
-        earn.id
-      )) })
-    ] }) }),
-    /* @__PURE__ */ jsx(Card, { children: /* @__PURE__ */ jsxs(BlockStack, { gap: "400", children: [
-      /* @__PURE__ */ jsxs(InlineStack, { gap: "200", blockAlign: "center", children: [
-        /* @__PURE__ */ jsx(StarIcon, {}),
-        /* @__PURE__ */ jsx(Text, { as: "h2", variant: "headingMd", children: "All Tiers" })
-      ] }),
-      /* @__PURE__ */ jsx(BlockStack, { gap: "400", children: vipTiers.map((tier) => /* @__PURE__ */ jsxs(Box, { children: [
-        /* @__PURE__ */ jsxs(InlineStack, { align: "space-between", blockAlign: "center", children: [
-          /* @__PURE__ */ jsxs(InlineStack, { gap: "200", blockAlign: "center", children: [
-            tier.icon && /* @__PURE__ */ jsx(
-              "img",
-              {
-                src: tier.icon,
-                alt: tier.name,
-                style: { width: "44px", height: "44px", objectFit: "contain" }
-              }
-            ),
-            /* @__PURE__ */ jsxs(BlockStack, { gap: "100", children: [
-              /* @__PURE__ */ jsx(Text, { as: "span", variant: "bodyMd", fontWeight: "bold", children: tier.name }),
-              /* @__PURE__ */ jsxs(Text, { as: "span", tone: "subdued", variant: "bodySm", children: [
-                tier.entryPoints,
-                " lifetime points"
-              ] })
-            ] })
-          ] }),
-          tier.name === customer.tier && /* @__PURE__ */ jsx(Badge, { tone: "success", children: "Current" })
-        ] }),
-        tier.benefits.length > 0 && /* @__PURE__ */ jsx(Box, { paddingBlockStart: "200", children: /* @__PURE__ */ jsxs(BlockStack, { gap: "100", children: [
-          /* @__PURE__ */ jsx(Text, { as: "span", tone: "subdued", variant: "bodySm", children: "Benefits:" }),
-          /* @__PURE__ */ jsx("ul", { style: { margin: 0, paddingLeft: "20px" }, children: tier.benefits.map((benefit, index2) => /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx(Text, { as: "span", variant: "bodySm", children: benefit }) }, index2)) })
-        ] }) }),
-        /* @__PURE__ */ jsx(Divider, {})
-      ] }, tier.name)) })
-    ] }) })
-  ] }) }) });
-}
-async function getStorefrontLoyaltyData(shop, customerId) {
-  await prisma.settings.findUnique({
-    where: { shop }
-  });
-  const vipTiers = await prisma.vipTier.findMany({
-    where: { shop },
-    orderBy: { entryPoints: "asc" }
-  });
-  const waysToRedeem = await prisma.waysToRedeem.findMany({
-    where: { shop },
-    orderBy: { pointsCost: "asc" }
-  });
-  const waysToEarn = await prisma.waysToEarn.findMany({
-    where: { shop },
-    orderBy: { points: "asc" }
-  });
-  let customerActivity = [];
-  if (customerId) {
-    customerActivity = [
-      { id: "1", title: "Share link on Facebook", points: 800, isCompleted: true },
-      { id: "2", title: "Follow on Instagram", points: 300, isCompleted: true },
-      { id: "3", title: "Follow on TikTok", points: 300, isCompleted: false, actionUrl: "https://tiktok.com" },
-      { id: "4", title: "Like Facebook page", points: 400, isCompleted: false, actionUrl: "https://facebook.com" }
-    ];
-  }
-  return {
-    waysToEarn: waysToEarn.map((earn) => {
-      var _a2, _b;
-      return {
-        id: earn.id,
-        title: earn.title,
-        points: earn.points,
-        isCompleted: ((_a2 = customerActivity.find((a) => a.id === earn.id)) == null ? void 0 : _a2.isCompleted) || false,
-        actionUrl: (_b = customerActivity.find((a) => a.id === earn.id)) == null ? void 0 : _b.actionUrl
-      };
-    }),
-    waysToRedeem: waysToRedeem.map((redeem) => ({
-      id: redeem.id,
-      title: redeem.title,
-      points: redeem.points,
-      isEnabled: redeem.isEnabled
-    })),
-    vipTiers: vipTiers.map((tier) => ({
-      name: tier.name,
-      entryPoints: tier.entryPoints,
-      icon: tier.icon || void 0,
-      benefits: tier.benefits || []
-    }))
-  };
-}
-const loader$a = async ({
-  request
-}) => {
-  const {
-    session
-  } = await authenticate.admin(request);
-  const shop = session.shop;
-  const customer = await prisma.customer.findFirst({
-    where: {
-      shop
-    },
-    orderBy: {
-      joinedAt: "desc"
-    }
-  });
-  if (!customer) {
-    throw new Response("No customer found", {
-      status: 404
-    });
-  }
-  const loyaltyData = await getStorefrontLoyaltyData(shop, customer.id);
-  const recentActivity = [{
-    id: "1",
-    title: "Share link on Facebook",
-    points: 800,
-    date: "2026年3月9日 21:04"
-  }, {
-    id: "2",
-    title: "Follow on Instagram",
-    points: 300,
-    date: "2026年3月9日 21:04"
-  }, {
-    id: "3",
-    title: "VIP tier achieved",
-    points: 0,
-    date: "2026年3月9日 21:04"
-  }];
-  const pointsExpiration = {
-    points: 100,
-    expiryDate: "2027-03-09"
-  };
-  return {
-    customer: {
-      id: customer.id,
-      name: `${customer.firstName || ""} ${customer.lastName || ""}`.trim() || customer.email || "Customer",
-      email: customer.email || "",
-      points: customer.points,
-      lifetimePoints: customer.lifetimePoints,
-      tier: customer.tier,
-      referralCode: loyaltyData.referralCode || "NzE5MTUwMzIwODYyMA"
-    },
-    vipTiers: loyaltyData.vipTiers,
-    pointsExpiration,
-    recentActivity,
-    redeemRewards: loyaltyData.waysToRedeem,
-    earnPoints: loyaltyData.waysToEarn
-  };
-};
-const app_loyalty_account = UNSAFE_withComponentProps(function LoyaltyAccountRoute() {
-  const data2 = useLoaderData();
-  return /* @__PURE__ */ jsx(LoyaltyAccountPage, {
-    ...data2
-  });
-});
-const route8 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
-  __proto__: null,
-  default: app_loyalty_account,
   loader: loader$a
 }, Symbol.toStringTag, { value: "Module" }));
 const loader$9 = async ({
@@ -1080,10 +989,10 @@ const app_product_earning = UNSAFE_withComponentProps(function ProductPageEarnin
     });
   };
   return /* @__PURE__ */ jsx(Page, {
-    breadcrumbs: [{
+    backAction: {
       content: "Customize Storefront",
       url: "/app/customize_storefront"
-    }],
+    },
     title: "Product page: Earning points",
     primaryAction: {
       content: "Save",
@@ -1131,7 +1040,7 @@ const app_product_earning = UNSAFE_withComponentProps(function ProductPageEarnin
     })
   });
 });
-const route9 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route11 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   action: action$7,
   default: app_product_earning,
@@ -1517,7 +1426,7 @@ const app_vip_tier__index = UNSAFE_withComponentProps(function VIPTier() {
     })
   });
 });
-const route10 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route12 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   action: action$6,
   default: app_vip_tier__index,
@@ -1569,6 +1478,14 @@ const action$5 = async ({
   } = await authenticate.admin(request);
   const formData = await request.formData();
   const payload = formData.get("payload");
+  const shopResponse = await admin.graphql(`#graphql
+    query {
+      shop {
+        id
+      }
+    }`);
+  const shopData = await shopResponse.json();
+  const shopId = shopData.data.shop.id;
   const response = await admin.graphql(`#graphql
     mutation metafieldsSet($metafields: [MetafieldsSetInput!]!) {
       metafieldsSet(metafields: $metafields) {
@@ -1587,7 +1504,7 @@ const action$5 = async ({
         key: "dedicated_page_content",
         type: "json",
         value: payload,
-        ownerId: `gid://shopify/Shop/${session.shop}`
+        ownerId: shopId
       }]
     }
   });
@@ -1678,10 +1595,10 @@ const app_dedicated_page = UNSAFE_withComponentProps(function DedicatedLoyaltyPa
     });
   };
   return /* @__PURE__ */ jsx(Page, {
-    breadcrumbs: [{
+    backAction: {
       content: "Customize Storefront",
       url: "/app/customize_storefront"
-    }],
+    },
     title: "Dedicated loyalty page",
     primaryAction: {
       content: "Save",
@@ -1894,7 +1811,7 @@ const app_dedicated_page = UNSAFE_withComponentProps(function DedicatedLoyaltyPa
     })
   });
 });
-const route11 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route13 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   action: action$5,
   default: app_dedicated_page,
@@ -2324,7 +2241,7 @@ const app_general_style = UNSAFE_withComponentProps(function GeneralStyle() {
     })
   });
 });
-const route12 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route14 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: app_general_style,
   loader: loader$6
@@ -2437,6 +2354,14 @@ const action$4 = async ({
       }
     });
     if (storefrontToken) {
+      const shopResponse = await admin.graphql(`#graphql
+        query {
+          shop {
+            id
+          }
+        }`);
+      const shopData = await shopResponse.json();
+      const shopId = shopData.data.shop.id;
       await admin.graphql(`#graphql
         mutation metafieldsSet($metafields: [MetafieldsSetInput!]!) {
           metafieldsSet(metafields: $metafields) {
@@ -2447,7 +2372,7 @@ const action$4 = async ({
       `, {
         variables: {
           metafields: [{
-            ownerId: `gid://shopify/Shop/${session.shop}`,
+            ownerId: shopId,
             namespace: "loyalty",
             key: "storefront_token",
             type: "single_line_text_field",
@@ -2682,7 +2607,7 @@ const app_cart_loyalty = UNSAFE_withComponentProps(function CartLoyalty() {
               type: "number",
               value: earnRate,
               onChange: setEarnRate,
-              step: "0.01",
+              step: 0.01,
               min: "0",
               autoComplete: "off",
               helpText: "How many points customers earn per dollar spent"
@@ -2691,7 +2616,7 @@ const app_cart_loyalty = UNSAFE_withComponentProps(function CartLoyalty() {
               type: "number",
               value: minOrderAmount,
               onChange: setMinOrderAmount,
-              step: "0.01",
+              step: 0.01,
               min: "0",
               autoComplete: "off",
               helpText: "Minimum order amount to earn points"
@@ -2712,7 +2637,7 @@ const app_cart_loyalty = UNSAFE_withComponentProps(function CartLoyalty() {
               type: "number",
               value: redeemRate,
               onChange: setRedeemRate,
-              step: "0.001",
+              step: 1e-3,
               min: "0.001",
               autoComplete: "off",
               helpText: "How much discount each point is worth"
@@ -2804,16 +2729,19 @@ const app_cart_loyalty = UNSAFE_withComponentProps(function CartLoyalty() {
               label: "Earn message",
               value: earnMessage,
               onChange: setEarnMessage,
-              helpText: "Use {points} placeholder for points amount"
+              helpText: "Use {points} placeholder for points amount",
+              autoComplete: "off"
             }), /* @__PURE__ */ jsx(TextField, {
               label: "Redeem message",
               value: redeemMessage,
               onChange: setRedeemMessage,
-              helpText: "Use {points} and {discount} placeholders"
+              helpText: "Use {points} and {discount} placeholders",
+              autoComplete: "off"
             }), /* @__PURE__ */ jsx(TextField, {
               label: "Success message",
               value: successMessage,
-              onChange: setSuccessMessage
+              onChange: setSuccessMessage,
+              autoComplete: "off"
             }), /* @__PURE__ */ jsx(Text, {
               as: "h2",
               variant: "headingMd",
@@ -2827,13 +2755,15 @@ const app_cart_loyalty = UNSAFE_withComponentProps(function CartLoyalty() {
               value: excludeProducts,
               onChange: setExcludeProducts,
               helpText: "JSON array of product IDs to exclude",
-              multiline: 2
+              multiline: 2,
+              autoComplete: "off"
             }), /* @__PURE__ */ jsx(TextField, {
               label: "Exclude collections (IDs)",
               value: excludeCollections,
               onChange: setExcludeCollections,
               helpText: "JSON array of collection IDs to exclude",
-              multiline: 2
+              multiline: 2,
+              autoComplete: "off"
             }), /* @__PURE__ */ jsx(Text, {
               as: "h2",
               variant: "headingMd",
@@ -3084,7 +3014,7 @@ const app_cart_loyalty = UNSAFE_withComponentProps(function CartLoyalty() {
     })
   });
 });
-const route13 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route15 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   action: action$4,
   default: app_cart_loyalty,
@@ -3185,6 +3115,77 @@ async function action$3({
     return redirect("/app/vip_tier");
   }
 }
+const TierIcon = ({
+  type
+}) => {
+  switch (type) {
+    case "bronze":
+      return /* @__PURE__ */ jsxs("svg", {
+        width: "60",
+        height: "60",
+        viewBox: "0 0 80 80",
+        fill: "none",
+        xmlns: "http://www.w3.org/2000/svg",
+        children: [/* @__PURE__ */ jsx("path", {
+          d: "M38.5396 69.531L31.5687 72.9128C30.7921 73.2911 29.8993 73.3544 29.0771 73.0894C28.255 72.8244 27.5672 72.2516 27.1578 71.491L23.5214 64.6874C23.2819 64.2411 22.944 63.8554 22.5332 63.5592C22.1224 63.2631 21.6495 63.0644 21.1505 62.9783L13.5141 61.651C12.6641 61.5078 11.9035 61.0386 11.3941 60.3432C10.8848 59.6477 10.6669 58.781 10.7868 57.9274L11.8778 50.3055C11.9479 49.806 11.9024 49.2971 11.7448 48.8179C11.5872 48.3388 11.3216 47.9022 10.9687 47.5419L5.57957 42.0074C4.97768 41.3924 4.64063 40.5661 4.64062 39.7055C4.64062 38.845 4.97768 38.0187 5.57957 37.4037L10.9723 31.8692C11.3242 31.5084 11.5886 31.0715 11.7449 30.5923C11.9013 30.1132 11.9455 29.6045 11.8741 29.1055L10.7868 21.4801C10.6669 20.6265 10.8848 19.7597 11.3941 19.0643C11.9035 18.3689 12.6641 17.8996 13.5141 17.7565L21.1541 16.4292C21.6531 16.343 22.126 16.1444 22.5368 15.8482C22.9476 15.5521 23.2856 15.1663 23.525 14.7201L27.1614 7.92009C27.5702 7.15977 28.2571 6.5869 29.0784 6.32125C29.8998 6.05559 30.792 6.11772 31.5687 6.49464L38.5396 9.87646C39.4596 10.3237 40.5396 10.3237 41.4632 9.87646L48.4341 6.49464C49.2107 6.11633 50.1035 6.05306 50.9256 6.31808C51.7478 6.58309 52.4356 7.15585 52.845 7.91646L56.4814 14.7201C56.7209 15.1663 57.0588 15.5521 57.4696 15.8482C57.8804 16.1444 58.3533 16.343 58.8523 16.4292L66.4887 17.7565C67.3387 17.8996 68.0993 18.3689 68.6087 19.0643C69.118 19.7597 69.3359 20.6265 69.2159 21.4801L68.125 29.1019C68.0549 29.6014 68.1004 30.1104 68.258 30.5895C68.4156 31.0687 68.6811 31.5052 69.0341 31.8655L74.4232 37.4001C75.0251 38.0151 75.3622 38.8414 75.3622 39.7019C75.3622 40.5624 75.0251 41.3887 74.4232 42.0037L69.0305 47.5383C68.6786 47.8991 68.4142 48.336 68.2579 48.8151C68.1015 49.2943 68.0573 49.803 68.1287 50.3019L69.2159 57.9237C69.3359 58.7774 69.118 59.6441 68.6087 60.3395C68.0993 61.035 67.3387 61.5042 66.4887 61.6474L58.8523 62.9783C58.3533 63.0644 57.8804 63.2631 57.4696 63.5592C57.0588 63.8554 56.7209 64.2411 56.4814 64.6874L52.845 71.4874C52.4356 71.4868 52.0284 71.5654 51.6434 71.7196C51.2584 71.8739 50.9084 72.1009 50.6133 72.3875C50.3181 72.6742 50.0842 73.0148 49.9248 73.3897C49.7654 73.7646 49.6836 74.1664 49.6836 74.5721V78.0818C49.6836 79.7836 48.3005 81.1666 46.5987 81.1666H27.1578L23.5214 64.6874Z",
+          fill: "#F0F0F0"
+        }), /* @__PURE__ */ jsx("path", {
+          d: "M40 64.5199C26.1927 64.5199 15 53.4072 15 39.7054C15 25.9963 26.1927 14.8872 40 14.8872C53.8073 14.8872 65 25.9999 65 39.7054C65 53.4072 53.8073 64.5199 40 64.5199ZM40 61.2108C51.9636 61.2108 61.6655 51.5818 61.6655 39.7054C61.6655 27.8254 51.9673 18.1963 40 18.1963C28.0364 18.1963 18.3345 27.8254 18.3345 39.7054C18.3345 51.5818 28.0327 61.2108 40 61.2108Z",
+          fill: "#F19640"
+        }), /* @__PURE__ */ jsx("path", {
+          d: "M28.1271 29.9633L32.8108 35.8833C32.8734 35.9628 32.9532 36.027 33.0442 36.0711C33.1352 36.1153 33.2351 36.1382 33.3362 36.1382C33.4374 36.1382 33.5372 36.1153 33.6282 36.0711C33.7192 36.027 33.7991 35.9628 33.8617 35.8833L39.4762 28.7851C39.5389 28.7057 39.6187 28.6415 39.7097 28.5974C39.8007 28.5532 39.9005 28.5303 40.0017 28.5303C40.1028 28.5303 40.2027 28.5532 40.2937 28.5974C40.3847 28.6415 40.4645 28.7057 40.5271 28.7851L46.1381 35.8833C46.2007 35.9621 46.2803 36.0257 46.371 36.0695C46.4617 36.1132 46.561 36.1359 46.6617 36.1359C46.7624 36.1359 46.8617 36.1132 46.9524 36.0695C47.043 36.0257 47.1227 35.9621 47.1853 35.8833L51.8799 29.9633C51.9705 29.8516 52.0948 29.7721 52.2342 29.7365C52.3736 29.701 52.5208 29.7113 52.6538 29.766C52.7869 29.8207 52.8988 29.9169 52.9729 30.0402C53.0471 30.1635 53.0795 30.3074 53.0653 30.4506L51.1162 47.0688H28.8908L26.9381 30.4506C26.9212 30.3063 26.9523 30.1605 27.0266 30.0356C27.1009 29.9107 27.2141 29.8138 27.349 29.7597C27.4836 29.7051 27.6323 29.6957 27.7727 29.7331C27.9131 29.7705 28.0375 29.8526 28.1271 29.967V29.9633Z",
+          fill: "#FFD79A"
+        }), /* @__PURE__ */ jsx("path", {
+          d: "M29.9488 49.1782H50.0506C50.1894 49.1778 50.3269 49.2047 50.4553 49.2575C50.5837 49.3102 50.7003 49.3878 50.7987 49.4858C50.897 49.5838 50.975 49.7002 51.0282 49.8284C51.0814 49.9566 51.1088 50.094 51.1088 50.2328V51.4328C51.1088 52.0146 50.6361 52.4873 50.0506 52.4873H29.9488C29.81 52.4878 29.6725 52.4609 29.5441 52.4081C29.4158 52.3553 29.2991 52.2777 29.2008 52.1797C29.1025 52.0818 29.0245 51.9654 28.9712 51.8372C28.918 51.709 28.8906 51.5716 28.8906 51.4328V50.2328C28.8906 49.651 29.3634 49.1782 29.9488 49.1782Z",
+          fill: "#FFCE82"
+        })]
+      });
+    case "silver":
+      return /* @__PURE__ */ jsxs("svg", {
+        width: "60",
+        height: "60",
+        viewBox: "0 0 80 80",
+        fill: "none",
+        xmlns: "http://www.w3.org/2000/svg",
+        children: [/* @__PURE__ */ jsx("path", {
+          d: "M38.5396 69.531L31.5687 72.9128C30.7921 73.2911 29.8993 73.3544 29.0771 73.0894C28.255 72.8244 27.5672 72.2516 27.1578 71.491L23.5214 64.6874C23.2819 64.2411 22.944 63.8554 22.5332 63.5592C22.1224 63.2631 21.6495 63.0644 21.1505 62.9783L13.5141 61.651C12.6641 61.5078 11.9035 61.0386 11.3941 60.3432C10.8848 59.6477 10.6669 58.781 10.7868 57.9274L11.8778 50.3055C11.9479 49.806 11.9024 49.2971 11.7448 48.8179C11.5872 48.3388 11.3216 47.9022 10.9687 47.5419L5.57957 42.0074C4.97768 41.3924 4.64063 40.5661 4.64062 39.7055C4.64062 38.845 4.97768 38.0187 5.57957 37.4037L10.9723 31.8692C11.3242 31.5084 11.5886 31.0715 11.7449 30.5923C11.9013 30.1132 11.9455 29.6045 11.8741 29.1055L10.7868 21.4801C10.6669 20.6265 10.8848 19.7597 11.3941 19.0643C11.9035 18.3689 12.6641 17.8996 13.5141 17.7565L21.1541 16.4292C21.6531 16.343 22.126 16.1444 22.5368 15.8482C22.9476 15.5521 23.2856 15.1663 23.525 14.7201L27.1614 7.92009C27.5702 7.15977 28.2571 6.5869 29.0784 6.32125C29.8998 6.05559 30.792 6.11772 31.5687 6.49464L38.5396 9.87646C39.4596 10.3237 40.5396 10.3237 41.4632 9.87646L48.4341 6.49464C49.2107 6.11633 50.1035 6.05306 50.9256 6.31808C51.7478 6.58309 52.4356 7.15585 52.845 7.91646L56.4814 14.7201C56.7209 15.1663 57.0588 15.5521 57.4696 15.8482C57.8804 16.1444 58.3533 16.343 58.8523 16.4292L66.4887 17.7565C67.3387 17.8996 68.0993 18.3689 68.6087 19.0643C69.118 19.7597 69.3359 20.6265 69.2159 21.4801L68.125 29.1019C68.0549 29.6014 68.1004 30.1104 68.258 30.5895C68.4156 31.0687 68.6811 31.5052 69.0341 31.8655L74.4232 37.4001C75.0251 38.0151 75.3622 38.8414 75.3622 39.7019C75.3622 40.5624 75.0251 41.3887 74.4232 42.0037L69.0305 47.5383C68.6786 47.8991 68.4142 48.336 68.2579 48.8151C68.1015 49.2943 68.0573 49.803 68.1287 50.3019L69.2159 57.9237C69.3359 58.7774 69.118 59.6441 68.6087 60.3395C68.0993 61.035 67.3387 61.5042 66.4887 61.6474L58.8523 62.9783C58.3533 63.0644 57.8804 63.2631 57.4696 63.5592C57.0588 63.8554 56.7209 64.2411 56.4814 64.6874L52.845 71.4874C52.4356 71.4868 52.0284 71.5654 51.6434 71.7196C51.2584 71.8739 50.9084 72.1009 50.6133 72.3875C50.3181 72.6742 50.0842 73.0148 49.9248 73.3897C49.7654 73.7646 49.6836 74.1664 49.6836 74.5721V78.0818C49.6836 79.7836 48.3005 81.1666 46.5987 81.1666H27.1578L23.5214 64.6874Z",
+          fill: "#F0F0F0"
+        }), /* @__PURE__ */ jsx("path", {
+          d: "M40 64.5199C26.1927 64.5199 15 53.4072 15 39.7054C15 25.9963 26.1927 14.8872 40 14.8872C53.8073 14.8872 65 25.9999 65 39.7054C65 53.4072 53.8073 64.5199 40 64.5199ZM40 61.2108C51.9636 61.2108 61.6655 51.5818 61.6655 39.7054C61.6655 27.8254 51.9673 18.1963 40 18.1963C28.0364 18.1963 18.3345 27.8254 18.3345 39.7054C18.3345 51.5818 28.0327 61.2108 40 61.2108Z",
+          fill: "#C7C5C5"
+        }), /* @__PURE__ */ jsx("path", {
+          d: "M28.1271 29.9633L32.8108 35.8833C32.8734 35.9628 32.9532 36.027 33.0442 36.0711C33.1352 36.1153 33.2351 36.1382 33.3362 36.1382C33.4374 36.1382 33.5372 36.1153 33.6282 36.0711C33.7192 36.027 33.7991 35.9628 33.8617 35.8833L39.4762 28.7851C39.5389 28.7057 39.6187 28.6415 39.7097 28.5974C39.8007 28.5532 39.9005 28.5303 40.0017 28.5303C40.1028 28.5303 40.2027 28.5532 40.2937 28.5974C40.3847 28.6415 40.4645 28.7057 40.5271 28.7851L46.1381 35.8833C46.2007 35.9621 46.2803 36.0257 46.371 36.0695C46.4617 36.1132 46.561 36.1359 46.6617 36.1359C46.7624 36.1359 46.8617 36.1132 46.9524 36.0695C47.043 36.0257 47.1227 35.9621 47.1853 35.8833L51.8799 29.9633C51.9705 29.8516 52.0948 29.7721 52.2342 29.7365C52.3736 29.701 52.5208 29.7113 52.6538 29.766C52.7869 29.8207 52.8988 29.9169 52.9729 30.0402C53.0471 30.1635 53.0795 30.3074 53.0653 30.4506L51.1162 47.0688H28.8908L26.9381 30.4506C26.9212 30.3063 26.9523 30.1605 27.0266 30.0356C27.1009 29.9107 27.2141 29.8138 27.349 29.7597C27.4836 29.7051 27.6323 29.6957 27.7727 29.7331C27.9131 29.7705 28.0375 29.8526 28.1271 29.967V29.9633Z",
+          fill: "#F0F0F0"
+        }), /* @__PURE__ */ jsx("path", {
+          d: "M29.9488 49.1782H50.0506C50.1894 49.1778 50.3269 49.2047 50.4553 49.2575C50.5837 49.3102 50.7003 49.3878 50.7987 49.4858C50.897 49.5838 50.975 49.7002 51.0282 49.8284C51.0814 49.9566 51.1088 50.094 51.1088 50.2328V51.4328C51.1088 52.0146 50.6361 52.4873 50.0506 52.4873H29.9488C29.81 52.4878 29.6725 52.4609 29.5441 52.4081C29.4158 52.3553 29.2991 52.2777 29.2008 52.1797C29.1025 52.0818 29.0245 51.9654 28.9712 51.8372C28.918 51.709 28.8906 51.5716 28.8906 51.4328V50.2328C28.8906 49.651 29.3634 49.1782 29.9488 49.1782Z",
+          fill: "#EAEAEA"
+        })]
+      });
+    case "gold":
+      return /* @__PURE__ */ jsxs("svg", {
+        width: "60",
+        height: "60",
+        viewBox: "0 0 80 80",
+        fill: "none",
+        xmlns: "http://www.w3.org/2000/svg",
+        children: [/* @__PURE__ */ jsx("path", {
+          d: "M38.5396 69.531L31.5687 72.9128C30.7921 73.2911 29.8993 73.3544 29.0771 73.0894C28.255 72.8244 27.5672 72.2516 27.1578 71.491L23.5214 64.6874C23.2819 64.2411 22.944 63.8554 22.5332 63.5592C22.1224 63.2631 21.6495 63.0644 21.1505 62.9783L13.5141 61.651C12.6641 61.5078 11.9035 61.0386 11.3941 60.3432C10.8848 59.6477 10.6669 58.781 10.7868 57.9274L11.8778 50.3055C11.9479 49.806 11.9024 49.2971 11.7448 48.8179C11.5872 48.3388 11.3216 47.9022 10.9687 47.5419L5.57957 42.0074C4.97768 41.3924 4.64063 40.5661 4.64062 39.7055C4.64062 38.845 4.97768 38.0187 5.57957 37.4037L10.9723 31.8692C11.3242 31.5084 11.5886 31.0715 11.7449 30.5923C11.9013 30.1132 11.9455 29.6045 11.8741 29.1055L10.7868 21.4801C10.6669 20.6265 10.8848 19.7597 11.3941 19.0643C11.9035 18.3689 12.6641 17.8996 13.5141 17.7565L21.1541 16.4292C21.6531 16.343 22.126 16.1444 22.5368 15.8482C22.9476 15.5521 23.2856 15.1663 23.525 14.7201L27.1614 7.92009C27.5702 7.15977 28.2571 6.5869 29.0784 6.32125C29.8998 6.05559 30.792 6.11772 31.5687 6.49464L38.5396 9.87646C39.4596 10.3237 40.5396 10.3237 41.4632 9.87646L48.4341 6.49464C49.2107 6.11633 50.1035 6.05306 50.9256 6.31808C51.7478 6.58309 52.4356 7.15585 52.845 7.91646L56.4814 14.7201C56.7209 15.1663 57.0588 15.5521 57.4696 15.8482C57.8804 16.1444 58.3533 16.343 58.8523 16.4292L66.4887 17.7565C67.3387 17.8996 68.0993 18.3689 68.6087 19.0643C69.118 19.7597 69.3359 20.6265 69.2159 21.4801L68.125 29.1019C68.0549 29.6014 68.1004 30.1104 68.258 30.5895C68.4156 31.0687 68.6811 31.5052 69.0341 31.8655L74.4232 37.4001C75.0251 38.0151 75.3622 38.8414 75.3622 39.7019C75.3622 40.5624 75.0251 41.3887 74.4232 42.0037L69.0305 47.5383C68.6786 47.8991 68.4142 48.336 68.2579 48.8151C68.1015 49.2943 68.0573 49.803 68.1287 50.3019L69.2159 57.9237C69.3359 58.7774 69.118 59.6441 68.6087 60.3395C68.0993 61.035 67.3387 61.5042 66.4887 61.6474L58.8523 62.9783C58.3533 63.0644 57.8804 63.2631 57.4696 63.5592C57.0588 63.8554 56.7209 64.2411 56.4814 64.6874L52.845 71.4874C52.4356 71.4868 52.0284 71.5654 51.6434 71.7196C51.2584 71.8739 50.9084 72.1009 50.6133 72.3875C50.3181 72.6742 50.0842 73.0148 49.9248 73.3897C49.7654 73.7646 49.6836 74.1664 49.6836 74.5721V78.0818C49.6836 79.7836 48.3005 81.1666 46.5987 81.1666H27.1578L23.5214 64.6874Z",
+          fill: "#F0F0F0"
+        }), /* @__PURE__ */ jsx("path", {
+          d: "M40 64.5199C26.1927 64.5199 15 53.4072 15 39.7054C15 25.9963 26.1927 14.8872 40 14.8872C53.8073 14.8872 65 25.9999 65 39.7054C65 53.4072 53.8073 64.5199 40 64.5199ZM40 61.2108C51.9636 61.2108 61.6655 51.5818 61.6655 39.7054C61.6655 27.8254 51.9673 18.1963 40 18.1963C28.0364 18.1963 18.3345 27.8254 18.3345 39.7054C18.3345 51.5818 28.0327 61.2108 40 61.2108Z",
+          fill: "#EEC437"
+        }), /* @__PURE__ */ jsx("path", {
+          d: "M28.1271 29.9633L32.8108 35.8833C32.8734 35.9628 32.9532 36.027 33.0442 36.0711C33.1352 36.1153 33.2351 36.1382 33.3362 36.1382C33.4374 36.1382 33.5372 36.1153 33.6282 36.0711C33.7192 36.027 33.7991 35.9628 33.8617 35.8833L39.4762 28.7851C39.5389 28.7057 39.6187 28.6415 39.7097 28.5974C39.8007 28.5532 39.9005 28.5303 40.0017 28.5303C40.1028 28.5303 40.2027 28.5532 40.2937 28.5974C40.3847 28.6415 40.4645 28.7057 40.5271 28.7851L46.1381 35.8833C46.2007 35.9621 46.2803 36.0257 46.371 36.0695C46.4617 36.1132 46.561 36.1359 46.6617 36.1359C46.7624 36.1359 46.8617 36.1132 46.9524 36.0695C47.043 36.0257 47.1227 35.9621 47.1853 35.8833L51.8799 29.9633C51.9705 29.8516 52.0948 29.7721 52.2342 29.7365C52.3736 29.701 52.5208 29.7113 52.6538 29.766C52.7869 29.8207 52.8988 29.9169 52.9729 30.0402C53.0471 30.1635 53.0795 30.3074 53.0653 30.4506L51.1162 47.0688H28.8908L26.9381 30.4506C26.9212 30.3063 26.9523 30.1605 27.0266 30.0356C27.1009 29.9107 27.2141 29.8138 27.349 29.7597C27.4836 29.7051 27.6323 29.6957 27.7727 29.7331C27.9131 29.7705 28.0375 29.8526 28.1271 29.967V29.9633Z",
+          fill: "#FFF2A0"
+        }), /* @__PURE__ */ jsx("path", {
+          d: "M29.9488 49.1782H50.0506C50.1894 49.1778 50.3269 49.2047 50.4553 49.2575C50.5837 49.3102 50.7003 49.3878 50.7987 49.4858C50.897 49.5838 50.975 49.7002 51.0282 49.8284C51.0814 49.9566 51.1088 50.094 51.1088 50.2328V51.4328C51.1088 52.0146 50.6361 52.4873 50.0506 52.4873H29.9488C29.81 52.4878 29.6725 52.4609 29.5441 52.4081C29.4158 52.3553 29.2991 52.2777 29.2008 52.1797C29.1025 52.0818 29.0245 51.9654 28.9712 51.8372C28.918 51.709 28.8906 51.5716 28.8906 51.4328V50.2328C28.8906 49.651 29.3634 49.1782 29.9488 49.1782Z",
+          fill: "#FBE975"
+        })]
+      });
+    default:
+      return null;
+  }
+};
 const app_vip_tier_$id = UNSAFE_withComponentProps(function VipTierDetail() {
   var _a2, _b;
   const {
@@ -3283,7 +3284,7 @@ const app_vip_tier_$id = UNSAFE_withComponentProps(function VipTierDetail() {
     children: /* @__PURE__ */ jsx(DropZone.FileUpload, {})
   });
   const renderBenefitForm = () => {
-    var _a3, _b2, _c, _d, _e;
+    var _a3, _b2, _c, _d;
     const isAmountDiscount = currentBenefitType === "AMOUNT_DISCOUNT";
     const isPercentageDiscount = currentBenefitType === "PERCENTAGE_OFF";
     if (isAmountDiscount || isPercentageDiscount) {
@@ -3539,34 +3540,6 @@ const app_vip_tier_$id = UNSAFE_withComponentProps(function VipTierDetail() {
           prefix: "$",
           helpText: "Leave blank for unlimited"
         });
-      case "PRODUCT_COLLECTION":
-        return /* @__PURE__ */ jsxs(BlockStack, {
-          gap: "400",
-          children: [/* @__PURE__ */ jsx(Text, {
-            as: "p",
-            variant: "bodyMd",
-            children: "Selected Collections:"
-          }), ((_e = currentBenefitValue.collections) == null ? void 0 : _e.length) > 0 ? /* @__PURE__ */ jsx(InlineStack, {
-            gap: "200",
-            children: currentBenefitValue.collections.map((c) => /* @__PURE__ */ jsx(Box, {
-              background: "bg-surface-secondary",
-              padding: "200",
-              borderRadius: "200",
-              children: /* @__PURE__ */ jsx(Text, {
-                as: "span",
-                variant: "bodySm",
-                children: c.title
-              })
-            }, c.id))
-          }) : /* @__PURE__ */ jsx(Text, {
-            as: "p",
-            tone: "subdued",
-            children: "No collections selected"
-          }), /* @__PURE__ */ jsx(Button, {
-            onClick: handleSelectCollections,
-            children: "Select Collections"
-          })]
-        });
       case "BONUS_POINTS":
         return /* @__PURE__ */ jsxs(BlockStack, {
           gap: "400",
@@ -3597,7 +3570,6 @@ const app_vip_tier_$id = UNSAFE_withComponentProps(function VipTierDetail() {
     }
   };
   const getBenefitSummary = (b) => {
-    var _a3;
     const val = b.value;
     switch (b.type) {
       case "AMOUNT_DISCOUNT":
@@ -3606,8 +3578,6 @@ const app_vip_tier_$id = UNSAFE_withComponentProps(function VipTierDetail() {
         return `${val.percentage}% off`;
       case "FREE_SHIPPING":
         return `Free Shipping ${val.maxAmount ? `(up to $${val.maxAmount})` : ""}`;
-      case "PRODUCT_COLLECTION":
-        return `Free Product Collections: ${(_a3 = val.collections) == null ? void 0 : _a3.map((c) => c.title).join(", ")}`;
       case "BONUS_POINTS":
         return `${val.points} Bonus Points (Multiplier: ${val.multiplier || "1.00"}x)`;
       default:
@@ -3673,24 +3643,42 @@ const app_vip_tier_$id = UNSAFE_withComponentProps(function VipTierDetail() {
                       })
                     }), /* @__PURE__ */ jsxs(InlineStack, {
                       gap: "400",
-                      children: [/* @__PURE__ */ jsx(RadioButton, {
-                        label: "Bronze",
-                        checked: defaultIcon === "bronze",
-                        id: "icon_bronze",
-                        name: "default_icon",
-                        onChange: () => setDefaultIcon("bronze")
-                      }), /* @__PURE__ */ jsx(RadioButton, {
-                        label: "Silver",
-                        checked: defaultIcon === "silver",
-                        id: "icon_silver",
-                        name: "default_icon",
-                        onChange: () => setDefaultIcon("silver")
-                      }), /* @__PURE__ */ jsx(RadioButton, {
-                        label: "Gold",
-                        checked: defaultIcon === "gold",
-                        id: "icon_gold",
-                        name: "default_icon",
-                        onChange: () => setDefaultIcon("gold")
+                      children: [/* @__PURE__ */ jsxs(InlineStack, {
+                        gap: "200",
+                        blockAlign: "center",
+                        children: [/* @__PURE__ */ jsx(RadioButton, {
+                          label: "Bronze",
+                          checked: defaultIcon === "bronze",
+                          id: "icon_bronze",
+                          name: "default_icon",
+                          onChange: () => setDefaultIcon("bronze")
+                        }), /* @__PURE__ */ jsx(TierIcon, {
+                          type: "bronze"
+                        })]
+                      }), /* @__PURE__ */ jsxs(InlineStack, {
+                        gap: "200",
+                        blockAlign: "center",
+                        children: [/* @__PURE__ */ jsx(RadioButton, {
+                          label: "Silver",
+                          checked: defaultIcon === "silver",
+                          id: "icon_silver",
+                          name: "default_icon",
+                          onChange: () => setDefaultIcon("silver")
+                        }), /* @__PURE__ */ jsx(TierIcon, {
+                          type: "silver"
+                        })]
+                      }), /* @__PURE__ */ jsxs(InlineStack, {
+                        gap: "200",
+                        blockAlign: "center",
+                        children: [/* @__PURE__ */ jsx(RadioButton, {
+                          label: "Gold",
+                          checked: defaultIcon === "gold",
+                          id: "icon_gold",
+                          name: "default_icon",
+                          onChange: () => setDefaultIcon("gold")
+                        }), /* @__PURE__ */ jsx(TierIcon, {
+                          type: "gold"
+                        })]
                       })]
                     }), /* @__PURE__ */ jsxs(Box, {
                       paddingBlockStart: "200",
@@ -3783,9 +3771,6 @@ const app_vip_tier_$id = UNSAFE_withComponentProps(function VipTierDetail() {
               label: "Free Shipping",
               value: "FREE_SHIPPING"
             }, {
-              label: "Product Collections",
-              value: "PRODUCT_COLLECTION"
-            }, {
               label: "Bonus Points",
               value: "BONUS_POINTS"
             }],
@@ -3800,7 +3785,7 @@ const app_vip_tier_$id = UNSAFE_withComponentProps(function VipTierDetail() {
     })]
   });
 });
-const route14 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route16 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   action: action$3,
   default: app_vip_tier_$id,
@@ -5262,7 +5247,7 @@ const app_additional = UNSAFE_withComponentProps(function ProgramSetting() {
     })
   });
 });
-const route15 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route17 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   action: action$2,
   default: app_additional,
@@ -5295,16 +5280,19 @@ const loader$2 = async ({
     }
   });
   return {
-    customers: customers.map((c) => ({
-      id: c.id,
-      name: `${c.firstName || ""} ${c.lastName || ""}`.trim() || c.id,
-      email: c.email || "-",
-      points: c.points,
-      lifetimePoints: c.lifetimePoints,
-      tier: c.tier,
-      birthday: "-",
-      updated: new Date(c.joinedAt).toISOString().slice(0, 19).replace("T", " ")
-    })),
+    customers: customers.map((c) => {
+      const fullName = `${c.firstName || ""} ${c.lastName || ""}`.trim();
+      return {
+        id: c.id,
+        name: fullName || c.email || c.id,
+        email: c.email || "-",
+        points: c.points,
+        lifetimePoints: c.lifetimePoints,
+        tier: c.tier,
+        birthday: "-",
+        updated: new Date(c.joinedAt).toISOString().slice(0, 19).replace("T", " ")
+      };
+    }),
     tiers: tiers.map((t) => t.name)
   };
 };
@@ -5352,26 +5340,45 @@ const action$1 = async ({
       hasNext = json.data.customers.pageInfo.hasNextPage;
       after = json.data.customers.pageInfo.endCursor;
     }
-    await prisma.$transaction([prisma.customer.deleteMany({
+    const existingCustomers = await prisma.customer.findMany({
       where: {
         shop
+      },
+      select: {
+        email: true,
+        id: true
       }
-    }), prisma.customer.createMany({
-      data: all.map((c) => ({
-        id: c.id,
-        shop,
-        points: 0,
-        lifetimePoints: 0,
-        tier: defaultTier,
-        joinedAt: new Date(c.joinedAt),
-        firstName: c.firstName,
-        lastName: c.lastName,
-        email: c.email
-      }))
-    })]);
+    });
+    const existingEmails = new Set(existingCustomers.map((c) => c.email).filter(Boolean));
+    const existingIds = new Set(existingCustomers.map((c) => c.id));
+    const newCustomers = all.filter((c) => !existingIds.has(c.id) && (!c.email || !existingEmails.has(c.email)));
+    if (newCustomers.length > 0) {
+      await prisma.$transaction([prisma.customer.createMany({
+        data: newCustomers.map((c) => ({
+          id: c.id,
+          shop,
+          points: 0,
+          lifetimePoints: 0,
+          tier: defaultTier,
+          joinedAt: new Date(c.joinedAt),
+          firstName: c.firstName,
+          lastName: c.lastName,
+          email: c.email
+        }))
+      }), prisma.pointTransaction.createMany({
+        data: newCustomers.map((c) => ({
+          customerId: c.id,
+          shop,
+          amount: 0,
+          type: "TIER_UPGRADE",
+          description: defaultTier,
+          createdAt: /* @__PURE__ */ new Date()
+        }))
+      })]);
+    }
     return {
       ok: true,
-      imported: all.length
+      imported: newCustomers.length
     };
   }
   if (intent === "update") {
@@ -5394,6 +5401,12 @@ const action$1 = async ({
         break;
       }
     }
+    const customer = await prisma.customer.findUnique({
+      where: {
+        id
+      }
+    });
+    const oldTier = (customer == null ? void 0 : customer.tier) || "Bronze";
     await prisma.customer.update({
       where: {
         id
@@ -5404,6 +5417,44 @@ const action$1 = async ({
         tier: newTier
       }
     });
+    if (oldTier !== newTier) {
+      await prisma.pointTransaction.create({
+        data: {
+          customerId: id,
+          shop,
+          amount: 0,
+          type: "TIER_UPGRADE",
+          description: newTier,
+          createdAt: /* @__PURE__ */ new Date()
+        }
+      });
+    }
+    const recentActivity = await prisma.pointTransaction.findMany({
+      where: {
+        customerId: id
+      },
+      orderBy: {
+        createdAt: "desc"
+      },
+      take: 10
+    });
+    await admin.graphql(`#graphql
+      mutation metafieldsSet($metafields: [MetafieldsSetInput!]!) {
+        metafieldsSet(metafields: $metafields) {
+          metafields { id }
+          userErrors { field message }
+        }
+      }`, {
+      variables: {
+        metafields: [{
+          ownerId: id,
+          namespace: "loyalty",
+          key: "activity",
+          type: "json",
+          value: JSON.stringify(recentActivity)
+        }]
+      }
+    });
     return {
       ok: true
     };
@@ -5412,14 +5463,16 @@ const action$1 = async ({
     ok: false
   };
 };
-const app_customers = UNSAFE_withComponentProps(function Customers() {
+const app_customers = UNSAFE_withComponentProps(function Customers({
+  loaderData
+}) {
   const {
     customers,
     tiers
-  } = useLoaderData();
+  } = loaderData;
   const submit = useSubmit();
   const navigation = useNavigation();
-  const navigate = useNavigate();
+  useNavigate();
   const resourceName = {
     singular: "customer",
     plural: "customers"
@@ -5572,39 +5625,6 @@ const app_customers = UNSAFE_withComponentProps(function Customers() {
     children: /* @__PURE__ */ jsxs(BlockStack, {
       gap: "500",
       children: [/* @__PURE__ */ jsx(Card, {
-        children: /* @__PURE__ */ jsx(BlockStack, {
-          gap: "400",
-          children: /* @__PURE__ */ jsxs(InlineStack, {
-            align: "space-between",
-            blockAlign: "center",
-            children: [/* @__PURE__ */ jsxs(BlockStack, {
-              gap: "200",
-              children: [/* @__PURE__ */ jsxs(InlineStack, {
-                gap: "200",
-                blockAlign: "center",
-                children: [/* @__PURE__ */ jsx(GiftCardIcon, {}), /* @__PURE__ */ jsx(Text, {
-                  as: "span",
-                  variant: "bodyMd",
-                  children: "You have:"
-                }), /* @__PURE__ */ jsxs(Text, {
-                  as: "span",
-                  variant: "headingMd",
-                  fontWeight: "bold",
-                  children: [customers.length > 0 ? customers[0].points : 0, " points"]
-                })]
-              }), /* @__PURE__ */ jsx(Text, {
-                as: "span",
-                tone: "subdued",
-                children: "Earn points and redeem them for discounts"
-              })]
-            }), /* @__PURE__ */ jsx(Button, {
-              variant: "primary",
-              onClick: () => navigate("/app/loyalty_account"),
-              children: "View rewards"
-            })]
-          })
-        })
-      }), /* @__PURE__ */ jsx(Card, {
         children: /* @__PURE__ */ jsxs(BlockStack, {
           gap: "400",
           children: [/* @__PURE__ */ jsxs(InlineStack, {
@@ -5676,7 +5696,7 @@ const app_customers = UNSAFE_withComponentProps(function Customers() {
     })
   });
 });
-const route16 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route18 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   action: action$1,
   default: app_customers,
@@ -6427,7 +6447,7 @@ const app_referrals = UNSAFE_withComponentProps(function Referrals() {
     })]
   });
 });
-const route17 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route19 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   action,
   default: app_referrals,
@@ -6440,20 +6460,30 @@ const loader = async ({
     session
   } = await authenticate.admin(request);
   const shop = session.shop;
-  const totalRevenue = await prisma.customer.aggregate({
+  const url = new URL(request.url);
+  const dateRange = url.searchParams.get("dateRange") || "last30";
+  let startDate = /* @__PURE__ */ new Date();
+  if (dateRange === "today") {
+    startDate.setHours(0, 0, 0, 0);
+  } else if (dateRange === "last7") {
+    startDate.setDate(startDate.getDate() - 7);
+  } else if (dateRange === "last30") {
+    startDate.setDate(startDate.getDate() - 30);
+  } else if (dateRange === "last90") {
+    startDate.setDate(startDate.getDate() - 90);
+  } else if (dateRange === "last365") {
+    startDate.setDate(startDate.getDate() - 365);
+  }
+  const totalEarned = await prisma.pointTransaction.aggregate({
     _sum: {
-      totalSpent: true
+      amount: true
     },
     where: {
-      shop
-    }
-  });
-  const totalPoints = await prisma.customer.aggregate({
-    _sum: {
-      points: true
-    },
-    where: {
-      shop
+      shop,
+      type: "EARN",
+      createdAt: dateRange === "all" ? void 0 : {
+        gte: startDate
+      }
     }
   });
   const activeMembersCount = await prisma.customer.count({
@@ -6461,37 +6491,21 @@ const loader = async ({
       shop,
       ordersCount: {
         gt: 0
+      },
+      // Using joinedAt instead of updatedAt since updatedAt is not available in the generated Prisma client yet
+      joinedAt: dateRange === "all" ? void 0 : {
+        gte: startDate
       }
     }
   });
   const newMembersCount = await prisma.customer.count({
     where: {
       shop,
-      joinedAt: {
-        gte: new Date((/* @__PURE__ */ new Date()).setDate((/* @__PURE__ */ new Date()).getDate() - 30))
-        // Last 30 days
+      joinedAt: dateRange === "all" ? void 0 : {
+        gte: startDate
       }
     }
   });
-  const totalRedeemed = await prisma.pointTransaction.aggregate({
-    _sum: {
-      amount: true
-    },
-    where: {
-      shop,
-      type: "REDEEM"
-    }
-  });
-  const totalEarned = await prisma.pointTransaction.aggregate({
-    _sum: {
-      amount: true
-    },
-    where: {
-      shop,
-      type: "EARN"
-    }
-  });
-  const redemptionRate = totalEarned._sum.amount ? Math.round((totalRedeemed._sum.amount || 0) / totalEarned._sum.amount * 100) : 0;
   let settings = await prisma.settings.findUnique({
     where: {
       shop
@@ -6504,29 +6518,44 @@ const loader = async ({
       }
     });
   }
-  const programTypes = ["POINTS", "VIP", "PAID", "REFERRAL"];
-  const programsData = await Promise.all(programTypes.map(async (type) => {
-    const program = await prisma.program.findUnique({
-      where: {
-        shop_type: {
-          shop,
-          type
-        }
-      }
-    });
-    return {
-      label: type.charAt(0) + type.slice(1).toLowerCase().replace("_", " ") + (type === "POINTS" ? " program" : type === "VIP" ? " tiers" : type === "PAID" ? " memberships" : "s"),
-      status: (program == null ? void 0 : program.status) === "ACTIVE" ? "On" : "Off"
-    };
-  }));
+  const programSetting = await prisma.programSetting.findUnique({
+    where: {
+      shop
+    }
+  });
+  const pointsOn = programSetting ? programSetting.waysToEarn && JSON.parse(programSetting.waysToEarn).length > 0 || programSetting.waysToRedeem && JSON.parse(programSetting.waysToRedeem).length > 0 : false;
+  const vipTiersCount = await prisma.vipTier.count({
+    where: {
+      shop
+    }
+  });
+  const vipOn = vipTiersCount > 0;
+  const referralSetting = await prisma.referralSetting.findUnique({
+    where: {
+      shop
+    }
+  });
+  const referralOn = (referralSetting == null ? void 0 : referralSetting.status) === "enabled";
+  const programsData = [{
+    label: "Points program",
+    status: pointsOn ? "On" : "Off",
+    url: "/app/additional"
+  }, {
+    label: "Vip tiers",
+    status: vipOn ? "On" : "Off",
+    url: "/app/vip_tier"
+  }, {
+    label: "Referrals",
+    status: referralOn ? "On" : "Off",
+    url: "/app/referrals"
+  }];
   return {
     metrics: {
-      revenue: `$${totalRevenue._sum.totalSpent || 0}`,
-      pointsEarned: `${totalPoints._sum.points || 0}`,
-      redemptionRate: `${redemptionRate}%`,
+      pointsEarned: `${totalEarned._sum.amount || 0}`,
       activeMembers: `${activeMembersCount}`,
       newMembers: `${newMembersCount}`
     },
+    dateRange,
     planLimit: {
       used: activeMembersCount,
       // Placeholder logic: using active members as proxy for orders/usage
@@ -6538,33 +6567,21 @@ const loader = async ({
         status: settings.appEmbed ? "active" : "inactive"
       },
       {
-        label: "Redeem points in cart",
-        status: settings.redeemInCart ? "active" : "inactive"
-      },
-      {
         label: "Dedicated loyalty page",
         status: settings.dedicatedPage ? "active" : "inactive"
       },
-      // Simplified
       {
-        label: "Customer accounts",
-        status: settings.customerAccounts ? "active" : "inactive"
-      },
-      {
-        label: "Thank you page",
-        status: settings.thankYouPage ? "active" : "inactive"
-      },
-      {
-        label: "Product page",
+        label: "Product page: Earning points",
         status: settings.productPage ? "active" : "inactive"
       },
       {
-        label: "Checkout",
-        status: settings.checkout ? "active" : "inactive"
+        label: "Translate rules & benefits",
+        status: "active"
       },
+      // Assuming active or handled differently
       {
-        label: "Upsell paid membership in cart",
-        status: settings.upsellInCart ? "active" : "inactive"
+        label: "Orders & Profile page: Point balance",
+        status: settings.customerAccounts ? "active" : "inactive"
       }
     ],
     programs: programsData
@@ -6575,45 +6592,47 @@ const app__index = UNSAFE_withComponentProps(function Index() {
     metrics,
     planLimit,
     storefrontStatus,
-    programs
+    programs,
+    dateRange
   } = useLoaderData();
+  const submit = useSubmit();
+  const navigate = useNavigate();
+  const handleDateRangeChange = (value) => {
+    submit({
+      dateRange: value
+    }, {
+      method: "get"
+    });
+  };
   return /* @__PURE__ */ jsx(Page, {
-    title: "Love Loyalty",
+    title: "Royal2026",
     children: /* @__PURE__ */ jsxs(BlockStack, {
       gap: "500",
-      children: [/* @__PURE__ */ jsx(Card, {
-        children: /* @__PURE__ */ jsxs(BlockStack, {
-          gap: "400",
-          children: [/* @__PURE__ */ jsxs(InlineStack, {
-            align: "space-between",
-            children: [/* @__PURE__ */ jsxs(Text, {
-              as: "h2",
-              variant: "bodyMd",
-              fontWeight: "medium",
-              children: ["2/6 Steps ", /* @__PURE__ */ jsx("strong", {
-                children: "Set up points program"
-              })]
-            }), /* @__PURE__ */ jsxs(InlineStack, {
-              gap: "200",
-              children: [/* @__PURE__ */ jsx(Button, {
-                size: "slim",
-                children: "Skip"
-              }), /* @__PURE__ */ jsx(Button, {
-                variant: "primary",
-                size: "slim",
-                children: "Next"
-              })]
-            })]
-          }), /* @__PURE__ */ jsx(ProgressBar, {
-            progress: 33,
-            size: "small",
-            tone: "highlight"
-          })]
-        })
-      }), /* @__PURE__ */ jsx(InlineStack, {
-        children: /* @__PURE__ */ jsx(Button, {
-          icon: DatabaseIcon,
-          children: "Custom"
+      children: [/* @__PURE__ */ jsx(InlineStack, {
+        children: /* @__PURE__ */ jsx(Select, {
+          label: "Date range",
+          labelHidden: true,
+          options: [{
+            label: "Today",
+            value: "today"
+          }, {
+            label: "Last 7 days",
+            value: "last7"
+          }, {
+            label: "Last 30 days",
+            value: "last30"
+          }, {
+            label: "Last 90 days",
+            value: "last90"
+          }, {
+            label: "Last 365 days",
+            value: "last365"
+          }, {
+            label: "All time",
+            value: "all"
+          }],
+          value: dateRange,
+          onChange: handleDateRangeChange
         })
       }), /* @__PURE__ */ jsxs(Layout, {
         children: [/* @__PURE__ */ jsx(Layout.Section, {
@@ -6625,45 +6644,11 @@ const app__index = UNSAFE_withComponentProps(function Index() {
                 as: "h3",
                 variant: "headingSm",
                 fontWeight: "medium",
-                children: "Revenue generated"
-              }), /* @__PURE__ */ jsx(Text, {
-                as: "p",
-                variant: "headingxl",
-                children: metrics.revenue
-              })]
-            })
-          })
-        }), /* @__PURE__ */ jsx(Layout.Section, {
-          variant: "oneThird",
-          children: /* @__PURE__ */ jsx(Card, {
-            children: /* @__PURE__ */ jsxs(BlockStack, {
-              gap: "200",
-              children: [/* @__PURE__ */ jsx(Text, {
-                as: "h3",
-                variant: "headingSm",
-                fontWeight: "medium",
                 children: "Points earned"
               }), /* @__PURE__ */ jsx(Text, {
                 as: "p",
-                variant: "headingxl",
+                variant: "headingXl",
                 children: metrics.pointsEarned
-              })]
-            })
-          })
-        }), /* @__PURE__ */ jsx(Layout.Section, {
-          variant: "oneThird",
-          children: /* @__PURE__ */ jsx(Card, {
-            children: /* @__PURE__ */ jsxs(BlockStack, {
-              gap: "200",
-              children: [/* @__PURE__ */ jsx(Text, {
-                as: "h3",
-                variant: "headingSm",
-                fontWeight: "medium",
-                children: "Redemption rate"
-              }), /* @__PURE__ */ jsx(Text, {
-                as: "p",
-                variant: "headingxl",
-                children: metrics.redemptionRate
               })]
             })
           })
@@ -6679,7 +6664,7 @@ const app__index = UNSAFE_withComponentProps(function Index() {
                 children: "Active members"
               }), /* @__PURE__ */ jsx(Text, {
                 as: "p",
-                variant: "headingxl",
+                variant: "headingXl",
                 children: metrics.activeMembers
               })]
             })
@@ -6696,33 +6681,12 @@ const app__index = UNSAFE_withComponentProps(function Index() {
                 children: "New members"
               }), /* @__PURE__ */ jsx(Text, {
                 as: "p",
-                variant: "headingxl",
+                variant: "headingXl",
                 children: metrics.newMembers
               })]
             })
           })
         })]
-      }), /* @__PURE__ */ jsx(Card, {
-        children: /* @__PURE__ */ jsxs(BlockStack, {
-          gap: "400",
-          children: [/* @__PURE__ */ jsx(Text, {
-            as: "h3",
-            variant: "headingSm",
-            children: "Free plan order limit"
-          }), /* @__PURE__ */ jsx(ProgressBar, {
-            progress: planLimit.used / planLimit.total * 100,
-            size: "large"
-          }), /* @__PURE__ */ jsxs(Text, {
-            as: "p",
-            variant: "bodyMd",
-            tone: "subdued",
-            children: [planLimit.used, "/", planLimit.total, " orders used from the Free plan monthly limit. Upgrade your plan for unlimited orders."]
-          }), /* @__PURE__ */ jsx(InlineStack, {
-            children: /* @__PURE__ */ jsx(Button, {
-              children: "Upgrade"
-            })
-          })]
-        })
       }), /* @__PURE__ */ jsxs(Layout, {
         children: [/* @__PURE__ */ jsx(Layout.Section, {
           variant: "oneHalf",
@@ -6754,6 +6718,7 @@ const app__index = UNSAFE_withComponentProps(function Index() {
                 }, index2)), /* @__PURE__ */ jsxs(InlineStack, {
                   gap: "300",
                   children: [/* @__PURE__ */ jsx(Button, {
+                    onClick: () => navigate("/app/customize_storefront"),
                     children: "Customize"
                   }), /* @__PURE__ */ jsx(Button, {
                     variant: "plain",
@@ -6785,9 +6750,11 @@ const app__index = UNSAFE_withComponentProps(function Index() {
                         variant: "bodyMd",
                         children: program.label
                       }), /* @__PURE__ */ jsx(Badge, {
+                        tone: program.status === "On" ? "success" : void 0,
                         children: program.status
                       })]
                     }), /* @__PURE__ */ jsx(Button, {
+                      onClick: () => navigate(program.url),
                       children: "Set up"
                     })]
                   }), index2 < programs.length - 1 && /* @__PURE__ */ jsx(Box, {
@@ -6799,41 +6766,16 @@ const app__index = UNSAFE_withComponentProps(function Index() {
             })
           })
         })]
-      }), /* @__PURE__ */ jsx(Card, {
-        children: /* @__PURE__ */ jsx(InlineStack, {
-          align: "space-between",
-          blockAlign: "center",
-          children: /* @__PURE__ */ jsxs(BlockStack, {
-            gap: "400",
-            children: [/* @__PURE__ */ jsx(Text, {
-              as: "h3",
-              variant: "headingSm",
-              children: "Get started"
-            }), /* @__PURE__ */ jsx(Text, {
-              as: "p",
-              variant: "bodyMd",
-              children: "If you need help setting up your loyalty program feel free to book a call or check out our Helpdesk."
-            }), /* @__PURE__ */ jsxs(InlineStack, {
-              gap: "300",
-              children: [/* @__PURE__ */ jsx(Button, {
-                children: "Book a call"
-              }), /* @__PURE__ */ jsx(Button, {
-                variant: "plain",
-                children: "Need help?"
-              })]
-            })]
-          })
-        })
       })]
     })
   });
 });
-const route18 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route21 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: app__index,
   loader
 }, Symbol.toStringTag, { value: "Module" }));
-const serverManifest = { "entry": { "module": "/assets/entry.client-D4vA6opM.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/index-COdEg8ya.js"], "css": [] }, "routes": { "root": { "id": "root", "parentId": void 0, "path": "", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/root-BzoOIRlu.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/webhooks.app.scopes_update": { "id": "routes/webhooks.app.scopes_update", "parentId": "root", "path": "webhooks/app/scopes_update", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/webhooks.app.scopes_update-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/webhooks.app.uninstalled": { "id": "routes/webhooks.app.uninstalled", "parentId": "root", "path": "webhooks/app/uninstalled", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/webhooks.app.uninstalled-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/auth.login": { "id": "routes/auth.login", "parentId": "root", "path": "auth/login", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/route-DxYKwKif.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/AppProxyProvider-mr3TeswU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/auth.$": { "id": "routes/auth.$", "parentId": "root", "path": "auth/*", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/auth._-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/_index": { "id": "routes/_index", "parentId": "root", "path": void 0, "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/route-kDs284GS.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js"], "css": ["/assets/route-CNPfFM0M.css"], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app": { "id": "routes/app", "parentId": "root", "path": "app", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": true, "module": "/assets/app-Ct4H3rr4.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/AppProxyProvider-mr3TeswU.js", "/assets/context-285q3iCf.js", "/assets/context-FQ3VCDHc.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.customize_storefront": { "id": "routes/app.customize_storefront", "parentId": "routes/app", "path": "customize_storefront", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.customize_storefront-vw-YLqMT.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Ch912f-n.js", "/assets/ProgressBar-BO1-SQRR.js", "/assets/Banner-CuqoJeCG.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/CSSTransition-TFnJAlww.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.loyalty_account": { "id": "routes/app.loyalty_account", "parentId": "routes/app", "path": "loyalty_account", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.loyalty_account-CLBWn3pX.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Ch912f-n.js", "/assets/Layout-CoChLSIY.js", "/assets/GiftCardIcon.svg-BZ_Iw3XE.js", "/assets/StarIcon.svg-BrTcR65j.js", "/assets/ProgressBar-BO1-SQRR.js", "/assets/Divider-CX89IqhK.js", "/assets/PlusIcon.svg-CyrkhAP6.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/CSSTransition-TFnJAlww.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.product_earning": { "id": "routes/app.product_earning", "parentId": "routes/app", "path": "product_earning", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.product_earning-CmPvC-_Y.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Ch912f-n.js", "/assets/Layout-CoChLSIY.js", "/assets/Banner-CuqoJeCG.js", "/assets/Checkbox-C_GEyZo9.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.vip_tier._index": { "id": "routes/app.vip_tier._index", "parentId": "routes/app", "path": "vip_tier", "index": true, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.vip_tier._index-DjElNoNe.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Ch912f-n.js", "/assets/ProgressBar-BO1-SQRR.js", "/assets/Layout-CoChLSIY.js", "/assets/Divider-CX89IqhK.js", "/assets/Select-RIXgFwfd.js", "/assets/RadioButton-DFEu1EW4.js", "/assets/Checkbox-C_GEyZo9.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/CSSTransition-TFnJAlww.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.dedicated_page": { "id": "routes/app.dedicated_page", "parentId": "routes/app", "path": "dedicated_page", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.dedicated_page-DC4DIjXp.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Ch912f-n.js", "/assets/Layout-CoChLSIY.js", "/assets/Select-RIXgFwfd.js", "/assets/Divider-CX89IqhK.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.general_style": { "id": "routes/app.general_style", "parentId": "routes/app", "path": "general_style", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.general_style-BTsezkqg.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Ch912f-n.js", "/assets/Layout-CoChLSIY.js", "/assets/XIcon.svg-Db1GG-xU.js", "/assets/Divider-CX89IqhK.js", "/assets/ColorPicker-C_tcwWpq.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.cart_loyalty": { "id": "routes/app.cart_loyalty", "parentId": "routes/app", "path": "cart_loyalty", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.cart_loyalty-BKexoNCd.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Ch912f-n.js", "/assets/Layout-CoChLSIY.js", "/assets/Checkbox-C_GEyZo9.js", "/assets/Select-RIXgFwfd.js", "/assets/Banner-CuqoJeCG.js", "/assets/XIcon.svg-Db1GG-xU.js", "/assets/Divider-CX89IqhK.js", "/assets/GiftCardIcon.svg-BZ_Iw3XE.js", "/assets/StarIcon.svg-BrTcR65j.js", "/assets/ColorPicker-C_tcwWpq.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.vip_tier.$id": { "id": "routes/app.vip_tier.$id", "parentId": "routes/app", "path": "vip_tier/:id", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.vip_tier._id-BhShgZ8b.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Ch912f-n.js", "/assets/Image-D-ONbjpx.js", "/assets/context-285q3iCf.js", "/assets/Layout-CoChLSIY.js", "/assets/RadioButton-DFEu1EW4.js", "/assets/PlusIcon.svg-CyrkhAP6.js", "/assets/DeleteIcon.svg-DrqWd7wV.js", "/assets/Modal-B81Thl1B.js", "/assets/Select-RIXgFwfd.js", "/assets/Divider-CX89IqhK.js", "/assets/Checkbox-C_GEyZo9.js", "/assets/index-COdEg8ya.js", "/assets/context-FQ3VCDHc.js", "/assets/CSSTransition-TFnJAlww.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.additional": { "id": "routes/app.additional", "parentId": "routes/app", "path": "additional", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.additional-42oQutZ3.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Ch912f-n.js", "/assets/Modal-B81Thl1B.js", "/assets/Banner-CuqoJeCG.js", "/assets/Select-RIXgFwfd.js", "/assets/Checkbox-C_GEyZo9.js", "/assets/RadioButton-DFEu1EW4.js", "/assets/LegacyStack-Cg-uwnaM.js", "/assets/ProgressBar-BO1-SQRR.js", "/assets/Layout-CoChLSIY.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/context-FQ3VCDHc.js", "/assets/CSSTransition-TFnJAlww.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.customers": { "id": "routes/app.customers", "parentId": "routes/app", "path": "customers", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.customers-D140-Cc0.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/context-285q3iCf.js", "/assets/Page-Ch912f-n.js", "/assets/Checkbox-C_GEyZo9.js", "/assets/LegacyStack-Cg-uwnaM.js", "/assets/Image-D-ONbjpx.js", "/assets/Select-RIXgFwfd.js", "/assets/GiftCardIcon.svg-BZ_Iw3XE.js", "/assets/ProgressBar-BO1-SQRR.js", "/assets/Layout-CoChLSIY.js", "/assets/index-COdEg8ya.js", "/assets/CSSTransition-TFnJAlww.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.referrals": { "id": "routes/app.referrals", "parentId": "routes/app", "path": "referrals", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.referrals-DN-KpvDz.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Ch912f-n.js", "/assets/ProgressBar-BO1-SQRR.js", "/assets/Layout-CoChLSIY.js", "/assets/DeleteIcon.svg-DrqWd7wV.js", "/assets/Select-RIXgFwfd.js", "/assets/RadioButton-DFEu1EW4.js", "/assets/Checkbox-C_GEyZo9.js", "/assets/Modal-B81Thl1B.js", "/assets/Divider-CX89IqhK.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/CSSTransition-TFnJAlww.js", "/assets/context-FQ3VCDHc.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app._index": { "id": "routes/app._index", "parentId": "routes/app", "path": void 0, "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app._index-DCT-4zrc.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Ch912f-n.js", "/assets/ProgressBar-BO1-SQRR.js", "/assets/Layout-CoChLSIY.js", "/assets/Divider-CX89IqhK.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/CSSTransition-TFnJAlww.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 } }, "url": "/assets/manifest-d6d8dde9.js", "version": "d6d8dde9", "sri": void 0 };
+const serverManifest = { "entry": { "module": "/assets/entry.client-D4vA6opM.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/index-COdEg8ya.js"], "css": [] }, "routes": { "root": { "id": "root", "parentId": void 0, "path": "", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/root-BzoOIRlu.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/webhooks.app.scopes_update": { "id": "routes/webhooks.app.scopes_update", "parentId": "root", "path": "webhooks/app/scopes_update", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/webhooks.app.scopes_update-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.activity.$customerId": { "id": "routes/api.activity.$customerId", "parentId": "root", "path": "api/activity/:customerId", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.activity._customerId-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/webhooks.app.uninstalled": { "id": "routes/webhooks.app.uninstalled", "parentId": "root", "path": "webhooks/app/uninstalled", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/webhooks.app.uninstalled-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.redeem": { "id": "routes/api.redeem", "parentId": "root", "path": "api/redeem", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.redeem-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/auth.login": { "id": "routes/auth.login", "parentId": "root", "path": "auth/login", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/route-CU1K0VKo.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/AppProxyProvider-mr3TeswU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.earn": { "id": "routes/api.earn", "parentId": "root", "path": "api/earn", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.earn-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/auth.$": { "id": "routes/auth.$", "parentId": "root", "path": "auth/*", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/auth._-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/_index": { "id": "routes/_index", "parentId": "root", "path": void 0, "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/route-kDs284GS.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js"], "css": ["/assets/route-CNPfFM0M.css"], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app": { "id": "routes/app", "parentId": "root", "path": "app", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": true, "module": "/assets/app-Ft4cWu6e.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/AppProxyProvider-mr3TeswU.js", "/assets/context-285q3iCf.js", "/assets/context-FQ3VCDHc.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.customize_storefront": { "id": "routes/app.customize_storefront", "parentId": "routes/app", "path": "customize_storefront", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.customize_storefront-D3jVD6Q4.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-CjdV_tfe.js", "/assets/Banner-BSRpLYIs.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.product_earning": { "id": "routes/app.product_earning", "parentId": "routes/app", "path": "product_earning", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.product_earning-DSEga5qM.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-CjdV_tfe.js", "/assets/Layout-zFnIacJz.js", "/assets/Banner-BSRpLYIs.js", "/assets/Checkbox-BhlJ0wkI.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.vip_tier._index": { "id": "routes/app.vip_tier._index", "parentId": "routes/app", "path": "vip_tier", "index": true, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.vip_tier._index-QjiYG-3v.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-CjdV_tfe.js", "/assets/ProgressBar-DHtJP0DH.js", "/assets/Layout-zFnIacJz.js", "/assets/Divider-CX89IqhK.js", "/assets/Select-DN1LJWuj.js", "/assets/RadioButton-BFuaEY9H.js", "/assets/Checkbox-BhlJ0wkI.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/CSSTransition-TFnJAlww.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.dedicated_page": { "id": "routes/app.dedicated_page", "parentId": "routes/app", "path": "dedicated_page", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.dedicated_page-yeJx30FY.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-CjdV_tfe.js", "/assets/Layout-zFnIacJz.js", "/assets/Select-DN1LJWuj.js", "/assets/Divider-CX89IqhK.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.general_style": { "id": "routes/app.general_style", "parentId": "routes/app", "path": "general_style", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.general_style-mksa6lDI.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-CjdV_tfe.js", "/assets/Layout-zFnIacJz.js", "/assets/XIcon.svg-Db1GG-xU.js", "/assets/Divider-CX89IqhK.js", "/assets/ColorPicker-BCJ1-gMr.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.cart_loyalty": { "id": "routes/app.cart_loyalty", "parentId": "routes/app", "path": "cart_loyalty", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.cart_loyalty-B2dR8UMT.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-CjdV_tfe.js", "/assets/Layout-zFnIacJz.js", "/assets/Checkbox-BhlJ0wkI.js", "/assets/Select-DN1LJWuj.js", "/assets/Banner-BSRpLYIs.js", "/assets/XIcon.svg-Db1GG-xU.js", "/assets/Divider-CX89IqhK.js", "/assets/ColorPicker-BCJ1-gMr.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.vip_tier.$id": { "id": "routes/app.vip_tier.$id", "parentId": "routes/app", "path": "vip_tier/:id", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.vip_tier._id-Ch0k4TEj.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-CjdV_tfe.js", "/assets/Image-D-ONbjpx.js", "/assets/context-285q3iCf.js", "/assets/Layout-zFnIacJz.js", "/assets/RadioButton-BFuaEY9H.js", "/assets/DeleteIcon.svg-DrqWd7wV.js", "/assets/Modal-DQPMj2Pa.js", "/assets/Select-DN1LJWuj.js", "/assets/Divider-CX89IqhK.js", "/assets/Checkbox-BhlJ0wkI.js", "/assets/index-COdEg8ya.js", "/assets/context-FQ3VCDHc.js", "/assets/CSSTransition-TFnJAlww.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.additional": { "id": "routes/app.additional", "parentId": "routes/app", "path": "additional", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.additional-Jt_KNtCV.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-CjdV_tfe.js", "/assets/Modal-DQPMj2Pa.js", "/assets/Banner-BSRpLYIs.js", "/assets/Select-DN1LJWuj.js", "/assets/Checkbox-BhlJ0wkI.js", "/assets/RadioButton-BFuaEY9H.js", "/assets/LegacyStack-DEEX1VOG.js", "/assets/ProgressBar-DHtJP0DH.js", "/assets/Layout-zFnIacJz.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/context-FQ3VCDHc.js", "/assets/CSSTransition-TFnJAlww.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.customers": { "id": "routes/app.customers", "parentId": "routes/app", "path": "customers", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.customers-CqGqkwxT.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/context-285q3iCf.js", "/assets/Page-CjdV_tfe.js", "/assets/Checkbox-BhlJ0wkI.js", "/assets/LegacyStack-DEEX1VOG.js", "/assets/Image-D-ONbjpx.js", "/assets/Select-DN1LJWuj.js", "/assets/ProgressBar-DHtJP0DH.js", "/assets/Layout-zFnIacJz.js", "/assets/index-COdEg8ya.js", "/assets/CSSTransition-TFnJAlww.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.referrals": { "id": "routes/app.referrals", "parentId": "routes/app", "path": "referrals", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.referrals-CP8Khhwg.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-CjdV_tfe.js", "/assets/ProgressBar-DHtJP0DH.js", "/assets/Layout-zFnIacJz.js", "/assets/DeleteIcon.svg-DrqWd7wV.js", "/assets/Select-DN1LJWuj.js", "/assets/RadioButton-BFuaEY9H.js", "/assets/Checkbox-BhlJ0wkI.js", "/assets/Modal-DQPMj2Pa.js", "/assets/Divider-CX89IqhK.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/CSSTransition-TFnJAlww.js", "/assets/context-FQ3VCDHc.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app._index": { "id": "routes/app._index", "parentId": "routes/app", "path": void 0, "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app._index-DcX5l2Sw.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-CjdV_tfe.js", "/assets/Select-DN1LJWuj.js", "/assets/Layout-zFnIacJz.js", "/assets/Divider-CX89IqhK.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "preview-extension": { "id": "preview-extension", "parentId": "root", "path": "extensions", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app._index-DcX5l2Sw.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-CjdV_tfe.js", "/assets/Select-DN1LJWuj.js", "/assets/Layout-zFnIacJz.js", "/assets/Divider-CX89IqhK.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 } }, "url": "/assets/manifest-0b09dba0.js", "version": "0b09dba0", "sri": void 0 };
 const assetsBuildDirectory = "build\\client";
 const basename = "/";
 const future = { "unstable_optimizeDeps": false, "unstable_subResourceIntegrity": false, "unstable_trailingSlashAwareDataRequests": false, "unstable_previewServerPrerendering": false, "v8_middleware": false, "v8_splitRouteModules": false, "v8_viteEnvironmentApi": false };
@@ -6860,13 +6802,29 @@ const routes = {
     caseSensitive: void 0,
     module: route1
   },
+  "routes/api.activity.$customerId": {
+    id: "routes/api.activity.$customerId",
+    parentId: "root",
+    path: "api/activity/:customerId",
+    index: void 0,
+    caseSensitive: void 0,
+    module: route2
+  },
   "routes/webhooks.app.uninstalled": {
     id: "routes/webhooks.app.uninstalled",
     parentId: "root",
     path: "webhooks/app/uninstalled",
     index: void 0,
     caseSensitive: void 0,
-    module: route2
+    module: route3
+  },
+  "routes/api.redeem": {
+    id: "routes/api.redeem",
+    parentId: "root",
+    path: "api/redeem",
+    index: void 0,
+    caseSensitive: void 0,
+    module: route4
   },
   "routes/auth.login": {
     id: "routes/auth.login",
@@ -6874,7 +6832,15 @@ const routes = {
     path: "auth/login",
     index: void 0,
     caseSensitive: void 0,
-    module: route3
+    module: route5
+  },
+  "routes/api.earn": {
+    id: "routes/api.earn",
+    parentId: "root",
+    path: "api/earn",
+    index: void 0,
+    caseSensitive: void 0,
+    module: route6
   },
   "routes/auth.$": {
     id: "routes/auth.$",
@@ -6882,7 +6848,7 @@ const routes = {
     path: "auth/*",
     index: void 0,
     caseSensitive: void 0,
-    module: route4
+    module: route7
   },
   "routes/_index": {
     id: "routes/_index",
@@ -6890,7 +6856,7 @@ const routes = {
     path: void 0,
     index: true,
     caseSensitive: void 0,
-    module: route5
+    module: route8
   },
   "routes/app": {
     id: "routes/app",
@@ -6898,7 +6864,7 @@ const routes = {
     path: "app",
     index: void 0,
     caseSensitive: void 0,
-    module: route6
+    module: route9
   },
   "routes/app.customize_storefront": {
     id: "routes/app.customize_storefront",
@@ -6906,15 +6872,7 @@ const routes = {
     path: "customize_storefront",
     index: void 0,
     caseSensitive: void 0,
-    module: route7
-  },
-  "routes/app.loyalty_account": {
-    id: "routes/app.loyalty_account",
-    parentId: "routes/app",
-    path: "loyalty_account",
-    index: void 0,
-    caseSensitive: void 0,
-    module: route8
+    module: route10
   },
   "routes/app.product_earning": {
     id: "routes/app.product_earning",
@@ -6922,7 +6880,7 @@ const routes = {
     path: "product_earning",
     index: void 0,
     caseSensitive: void 0,
-    module: route9
+    module: route11
   },
   "routes/app.vip_tier._index": {
     id: "routes/app.vip_tier._index",
@@ -6930,7 +6888,7 @@ const routes = {
     path: "vip_tier",
     index: true,
     caseSensitive: void 0,
-    module: route10
+    module: route12
   },
   "routes/app.dedicated_page": {
     id: "routes/app.dedicated_page",
@@ -6938,7 +6896,7 @@ const routes = {
     path: "dedicated_page",
     index: void 0,
     caseSensitive: void 0,
-    module: route11
+    module: route13
   },
   "routes/app.general_style": {
     id: "routes/app.general_style",
@@ -6946,7 +6904,7 @@ const routes = {
     path: "general_style",
     index: void 0,
     caseSensitive: void 0,
-    module: route12
+    module: route14
   },
   "routes/app.cart_loyalty": {
     id: "routes/app.cart_loyalty",
@@ -6954,7 +6912,7 @@ const routes = {
     path: "cart_loyalty",
     index: void 0,
     caseSensitive: void 0,
-    module: route13
+    module: route15
   },
   "routes/app.vip_tier.$id": {
     id: "routes/app.vip_tier.$id",
@@ -6962,7 +6920,7 @@ const routes = {
     path: "vip_tier/:id",
     index: void 0,
     caseSensitive: void 0,
-    module: route14
+    module: route16
   },
   "routes/app.additional": {
     id: "routes/app.additional",
@@ -6970,7 +6928,7 @@ const routes = {
     path: "additional",
     index: void 0,
     caseSensitive: void 0,
-    module: route15
+    module: route17
   },
   "routes/app.customers": {
     id: "routes/app.customers",
@@ -6978,7 +6936,7 @@ const routes = {
     path: "customers",
     index: void 0,
     caseSensitive: void 0,
-    module: route16
+    module: route18
   },
   "routes/app.referrals": {
     id: "routes/app.referrals",
@@ -6986,7 +6944,7 @@ const routes = {
     path: "referrals",
     index: void 0,
     caseSensitive: void 0,
-    module: route17
+    module: route19
   },
   "routes/app._index": {
     id: "routes/app._index",
@@ -6994,7 +6952,15 @@ const routes = {
     path: void 0,
     index: true,
     caseSensitive: void 0,
-    module: route18
+    module: route21
+  },
+  "preview-extension": {
+    id: "preview-extension",
+    parentId: "root",
+    path: "extensions",
+    index: void 0,
+    caseSensitive: void 0,
+    module: route21
   }
 };
 const allowedActionOrigins = false;

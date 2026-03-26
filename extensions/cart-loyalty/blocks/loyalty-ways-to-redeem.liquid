@@ -13,23 +13,19 @@
       </div>
     {% else %}
       <div class="loyalty-grid loyalty-grid-3 redeem-grid" id="redeem-grid-{{ block.id }}">
+        {% assign customer_points = customer.metafields.loyalty.points | default: 0 | plus: 0 %}
         {% for rule in redeem_rules %}
-          <div class="loyalty-card redeem-card">
+          <div class="loyalty-card redeem-card" data-rule-id="{{ rule.id }}" data-points-cost="{{ rule.pointsCost }}" data-rule-title="{{ rule.title | escape }}">
             <div class="redeem-content">
               <div class="card-header" style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px;">
                  <h4 style="margin: 0; font-size: 24px; font-weight: 600; padding-right: 10px;">{{ rule.title }}</h4>
-                 <div class="redeem-icon">{% render 'svgicon', icon: 'caret-circle-right' %}</div>
+                 {% if customer_points >= rule.pointsCost %}
+                   <div class="redeem-icon" style="color: var(--loyalty-primary-color);">{% render 'svgicon', icon: 'caret-circle-right' %}</div>
+                 {% else %}
+                   <div class="redeem-icon" style="color: #a0a0a0;">{% render 'svgicon', icon: 'caret-circle-right' %}</div>
+                 {% endif %}
               </div>
               <p style="color: {{ block.settings.text_color }}; font-size: 16px; margin: 0;">{{ rule.pointsCost }} {{ points_name }}</p>
-            </div>
-            
-            {% comment %} Hidden discount code section revealed on click {% endcomment %}
-            <div class="redeem-action" style="display: none;">
-               <p style="font-size: 14px; margin-bottom: 10px;">Discount Code:</p>
-               <div style="background: #f1f1f1; padding: 10px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center;">
-                 <code>{{ rule.discount_code }}</code>
-                 <button class="copy-btn" data-code="{{ rule.discount_code }}" style="border: none; background: none; color: var(--loyalty-primary-color); font-weight: bold; cursor: pointer;">COPY</button>
-               </div>
             </div>
           </div>
         {% endfor %}
@@ -45,6 +41,24 @@
   </div>
 </div>
 
+<div id="loyalty-redeem-modal" class="loyalty-modal" style="display: none;">
+  <div class="loyalty-modal-content" style="text-align: center;">
+    <span class="loyalty-close-modal" onclick="closeRedeemPopup()">&times;</span>
+    <h3 style="margin-top: 0; font-size: 24px; font-weight: 700; color: {{ block.settings.title_color }};">{{ block.settings.popup_title }}</h3>
+    <p id="loyalty-redeem-desc" style="font-size: 16px; margin: 20px 0; color: {{ block.settings.text_color }};"></p>
+    
+    <div id="loyalty-redeem-loading" style="display: none; margin: 20px 0;">
+      <span class="loader" style="border-color: var(--loyalty-primary-color); border-bottom-color: transparent;"></span>
+      <p style="margin-top: 10px; color: #666;">Generating your code...</p>
+    </div>
+
+    <div id="loyalty-redeem-code-container" style="display: none; background: #f9f9f9; border: 1px dashed #ccc; padding: 15px; border-radius: 8px; margin: 20px 0; display: flex; justify-content: space-between; align-items: center;">
+      <code id="loyalty-redeem-code" style="font-size: 20px; font-weight: bold; color: var(--loyalty-primary-color); letter-spacing: 2px;"></code>
+      <button id="loyalty-copy-btn" style="border: none; background: none; color: var(--loyalty-primary-color); font-weight: bold; cursor: pointer; padding: 5px 10px; font-size: 14px;">COPY</button>
+    </div>
+  </div>
+</div>
+
 <style>
   .redeem-card {
     min-height: 140px;
@@ -55,6 +69,48 @@
     display: none;
     text-align: center;
     margin-top: 20px;
+  }
+  
+  .loyalty-modal {
+    position: fixed;
+    z-index: 10000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background-color: rgba(0,0,0,0.5);
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .loyalty-modal-content {
+    background-color: #fff;
+    margin: auto;
+    padding: 40px;
+    border-radius: 8px;
+    width: 90%;
+    max-width: 500px;
+    position: relative;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  }
+  
+  .loyalty-close-modal {
+    color: #aaaaaa;
+    float: right;
+    font-size: 28px;
+    font-weight: bold;
+    cursor: pointer;
+    position: absolute;
+    top: 10px;
+    right: 20px;
+  }
+  
+  .loyalty-close-modal:hover,
+  .loyalty-close-modal:focus {
+    color: #000;
+    text-decoration: none;
+    cursor: pointer;
   }
   
   .view-all-btn {
@@ -88,6 +144,14 @@
 </style>
 
 <script>
+  {% if customer %}
+  window.loyaltyCustomerId = "{{ customer.id }}";
+  window.loyaltyShopDomain = "{{ shop.domain }}";
+  window.customerPoints = {{ customer.metafields.loyalty.points | default: 0 | plus: 0 }};
+  {% endif %}
+
+  const discountPrefix = "{{ shop.metafields.loyalty.discount_code_prefix | default: 'LOV' }}";
+
   function toggleRedeemGrid(id) {
     const grid = document.getElementById('redeem-grid-' + id);
     grid.classList.toggle('expanded');
@@ -97,11 +161,92 @@
     }
   }
   
+  function closeRedeemPopup() {
+    document.getElementById('loyalty-redeem-modal').style.display = 'none';
+  }
+
+  // Close modal when clicking outside
+  window.onclick = function(event) {
+    const modal = document.getElementById('loyalty-redeem-modal');
+    if (event.target == modal) {
+      closeRedeemPopup();
+    }
+  }
+
   document.querySelectorAll('.redeem-card').forEach(card => {
-    card.addEventListener('click', function() {
-      // In a real app, this would trigger redemption logic. 
-      // For now, simple toggle or just visual.
-      // this.querySelector('.redeem-action').style.display = 'block';
+    card.addEventListener('click', async function() {
+      if (!window.loyaltyCustomerId) {
+        alert('Please log in to redeem points.');
+        return;
+      }
+
+      const ruleId = this.getAttribute('data-rule-id');
+      const pointsCost = parseInt(this.getAttribute('data-points-cost'), 10);
+      const ruleTitle = this.getAttribute('data-rule-title');
+
+      if (window.customerPoints < pointsCost) {
+        alert('Not enough points to redeem this reward.');
+        return;
+      }
+
+      // Show popup
+      const modal = document.getElementById('loyalty-redeem-modal');
+      const descEl = document.getElementById('loyalty-redeem-desc');
+      const loadingEl = document.getElementById('loyalty-redeem-loading');
+      const codeContainer = document.getElementById('loyalty-redeem-code-container');
+      const codeEl = document.getElementById('loyalty-redeem-code');
+      const copyBtn = document.getElementById('loyalty-copy-btn');
+
+      // Set description dynamically
+      const descTemplate = `{{ block.settings.popup_desc | escape }}`;
+      descEl.textContent = descTemplate.replace('%Redeem Title%', ruleTitle);
+
+      loadingEl.style.display = 'block';
+      codeContainer.style.display = 'none';
+      modal.style.display = 'flex';
+
+      // Generate random code
+      const randomStr = Math.random().toString(36).substring(2, 8).toUpperCase();
+      const generatedCode = `${discountPrefix}-${randomStr}`;
+
+      try {
+        const appUrl = 'https://frqq.zeabur.app';
+        const res = await fetch(`${appUrl}/api/redeem`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            customerId: window.loyaltyCustomerId,
+            shop: window.loyaltyShopDomain,
+            ruleId: ruleId,
+            pointsCost: pointsCost,
+            discountCode: generatedCode
+          })
+        });
+
+        const data = await res.json();
+        if (data.success) {
+          window.customerPoints -= pointsCost;
+          // Update points display if needed (would require reloading or manual DOM update)
+          
+          loadingEl.style.display = 'none';
+          codeEl.textContent = generatedCode;
+          codeContainer.style.display = 'flex';
+          
+          copyBtn.onclick = function() {
+            navigator.clipboard.writeText(generatedCode).then(() => {
+              copyBtn.textContent = 'COPIED';
+              setTimeout(() => { copyBtn.textContent = 'COPY'; }, 2000);
+            });
+          };
+        } else {
+          closeRedeemPopup();
+          alert(data.error || 'Failed to redeem points.');
+        }
+      } catch (e) {
+        console.error('Error redeeming points:', e);
+        closeRedeemPopup();
+        alert('An error occurred. Please try again.');
+      }
     });
   });
 </script>
@@ -140,6 +285,18 @@
       "id": "text_color",
       "label": "Text Color",
       "default": "#4c4c4c"
+    },
+    {
+      "type": "text",
+      "id": "popup_title",
+      "label": "Popup Title",
+      "default": "Congratulations! Here is your coupon."
+    },
+    {
+      "type": "text",
+      "id": "popup_desc",
+      "label": "Popup Description",
+      "default": "%Redeem Title%"
     },
     {
       "type": "textarea",

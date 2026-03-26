@@ -361,7 +361,7 @@ export default function CartLoyalty() {
                         type="number"
                         value={earnRate}
                         onChange={setEarnRate}
-                        step="0.01"
+                        step={0.01}
                         min="0"
                         autoComplete="off"
                         helpText="How many points customers earn per dollar spent"
@@ -372,7 +372,7 @@ export default function CartLoyalty() {
                         type="number"
                         value={minOrderAmount}
                         onChange={setMinOrderAmount}
-                        step="0.01"
+                        step={0.01}
                         min="0"
                         autoComplete="off"
                         helpText="Minimum order amount to earn points"
@@ -395,7 +395,7 @@ export default function CartLoyalty() {
                         type="number"
                         value={redeemRate}
                         onChange={setRedeemRate}
-                        step="0.001"
+                        step={0.001}
                         min="0.001"
                         autoComplete="off"
                         helpText="How much discount each point is worth"
@@ -487,6 +487,7 @@ export default function CartLoyalty() {
                         value={earnMessage}
                         onChange={setEarnMessage}
                         helpText="Use {points} placeholder for points amount"
+                        autoComplete="off"
                     />
                     
                     <TextField
@@ -494,12 +495,14 @@ export default function CartLoyalty() {
                         value={redeemMessage}
                         onChange={setRedeemMessage}
                         helpText="Use {points} and {discount} placeholders"
+                        autoComplete="off"
                     />
                     
                     <TextField
                         label="Success message"
                         value={successMessage}
                         onChange={setSuccessMessage}
+                        autoComplete="off"
                     />
 
                     <Text as="h2" variant="headingMd">Advanced</Text>
@@ -516,6 +519,7 @@ export default function CartLoyalty() {
                         onChange={setExcludeProducts}
                         helpText="JSON array of product IDs to exclude"
                         multiline={2}
+                        autoComplete="off"
                     />
                     
                     <TextField
@@ -524,6 +528,7 @@ export default function CartLoyalty() {
                         onChange={setExcludeCollections}
                         helpText="JSON array of collection IDs to exclude"
                         multiline={2}
+                        autoComplete="off"
                     />
 
                     <Text as="h2" variant="headingMd">Custom CSS</Text>
