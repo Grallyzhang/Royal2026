@@ -12,16 +12,41 @@ automatically_update_urls_on_dev = true
 api_version = "2026-04"
 
   [[webhooks.subscriptions]]
-  topics = [ "app/scopes_update" ]
-  uri = "/webhooks/app/scopes_update"
-
-  [[webhooks.subscriptions]]
   topics = [ "app/uninstalled" ]
   uri = "/webhooks/app/uninstalled"
 
+  [[webhooks.subscriptions]]
+  topics = [ "app/scopes_update" ]
+  uri = "/webhooks/app/scopes_update"
+
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "write_products"
+scopes = "write_products,read_customers,write_customers,read_locales,write_locales,customer_read_customers,customer_write_customers"
 
 [auth]
 redirect_urls = [ "https://royal2026.zeabur.app/auth/callback", "https://royal2026.zeabur.app/auth/shopify/callback", "https://royal2026.zeabur.app/api/auth/callback" ]
+
+# --- App Metafields Definitions for Loyalty ---
+# Customer Points
+[customer.metafields.app.loyalty_points]
+type = "number_integer"
+name = "Loyalty Points"
+description = "Customer's current loyalty points balance"
+access.customer_account = "read_write"
+access.admin = "merchant_read_write"
+
+# Customer Tier
+[customer.metafields.app.loyalty_tier]
+type = "single_line_text_field"
+name = "Loyalty Tier"
+description = "Customer's current loyalty tier"
+access.customer_account = "read_write"
+access.admin = "merchant_read_write"
+
+# Customer Birthday
+[customer.metafields.app.birthday]
+type = "single_line_text_field"
+name = "Birthday"
+description = "Customer's birthday"
+access.customer_account = "read_write"
+access.admin = "merchant_read_write"

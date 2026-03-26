@@ -1,9 +1,10 @@
 import { data } from "react-router";
 import type { ActionFunctionArgs } from "react-router";
 import prisma from "../db.server";
-import { unauthenticated } from "../shopify.server";
+import { authenticate } from "../shopify.server";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
+  // Handle CORS preflight
   if (request.method === "OPTIONS") {
     return new Response(null, {
       status: 204,

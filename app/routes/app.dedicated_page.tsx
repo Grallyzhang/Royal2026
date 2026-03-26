@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLoaderData, useSubmit, useNavigation } from "react-router";
+import { useLoaderData, useSubmit, useNavigation, useNavigate } from "react-router";
 import {
   Page,
   Layout,
@@ -112,6 +112,7 @@ export default function DedicatedLoyaltyPage() {
   const { locales, initialTranslations } = useLoaderData<typeof loader>();
   const submit = useSubmit();
   const navigation = useNavigation();
+  const navigate = useNavigate();
   const isSaving = navigation.state === "submitting";
 
   const [selectedLanguage, setSelectedLanguage] = useState(
@@ -182,7 +183,10 @@ export default function DedicatedLoyaltyPage() {
 
   return (
     <Page
-      backAction={{ content: "Customize Storefront", url: "/app/customize_storefront" }}
+      backAction={{ 
+        content: "Customize Storefront", 
+        onAction: () => navigate("/app/customize_storefront") 
+      }}
       title="Dedicated loyalty page"
       primaryAction={{
         content: "Save",

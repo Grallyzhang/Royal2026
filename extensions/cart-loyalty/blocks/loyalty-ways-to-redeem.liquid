@@ -13,7 +13,7 @@
       </div>
     {% else %}
       <div class="loyalty-grid loyalty-grid-3 redeem-grid" id="redeem-grid-{{ block.id }}">
-        {% assign customer_points = customer.metafields.loyalty.points | default: 0 | plus: 0 %}
+        {% assign customer_points = customer.metafields["$app"].loyalty_points.value | default: 0 | plus: 0 %}
         {% for rule in redeem_rules %}
           <div class="loyalty-card redeem-card" data-rule-id="{{ rule.id }}" data-points-cost="{{ rule.pointsCost }}" data-rule-title="{{ rule.title | escape }}">
             <div class="redeem-content">
@@ -147,7 +147,7 @@
   {% if customer %}
   window.loyaltyCustomerId = "{{ customer.id }}";
   window.loyaltyShopDomain = "{{ shop.domain }}";
-  window.customerPoints = {{ customer.metafields.loyalty.points | default: 0 | plus: 0 }};
+  window.customerPoints = {{ customer.metafields["$app"].loyalty_points.value | default: 0 | plus: 0 }};
   {% endif %}
 
   const discountPrefix = "{{ shop.metafields.loyalty.discount_code_prefix | default: 'LOV' }}";
@@ -210,7 +210,7 @@
       const generatedCode = `${discountPrefix}-${randomStr}`;
 
       try {
-        const appUrl = 'https://frqq.zeabur.app';
+        const appUrl = 'https://royal2026.zeabur.app';
         const res = await fetch(`${appUrl}/api/redeem`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

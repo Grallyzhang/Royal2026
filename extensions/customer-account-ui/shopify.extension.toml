@@ -1,0 +1,45 @@
+api_version = "2026-01"
+# ========== 扩展 1 ==========
+[[extensions]]
+name = "Customer Account UI"
+handle = "customer-account-ui"
+type = "ui_extension"
+uid = "9ebaa5f0-a0d8-25bf-6290-c55f579e4dfac7c7fcd2"
+
+# --- ORDER POINT BLOCK ---
+[[extensions.targeting]]
+module = "./src/OrderPoint.jsx"
+target = "customer-account.order-index.block.render"
+
+# --- PROFILE POINT BLOCK ---
+[[extensions.targeting]]
+module = "./src/ProfilePoint.jsx"
+target = "customer-account.profile.block.render"
+
+[extensions.capabilities]
+api_access = true
+network_access = true
+
+# Define app metafields to read from the Customer Account UI Extension
+# Notice that for app-owned metafields, the namespace is explicitly "$app"
+[[extensions.metafields]]
+namespace = "$app"
+key = "loyalty_points"
+
+[[extensions.metafields]]
+namespace = "$app"
+key = "loyalty_tier"
+
+[[extensions.metafields]]
+namespace = "$app"
+key = "birthday"
+
+# Keep these if you are still using the old manual ones during transition
+[[extensions.metafields]]
+namespace = "loyalty"
+key = "points"
+
+[[extensions.metafields]]
+namespace = "loyalty"
+key = "vip_tiers"
+

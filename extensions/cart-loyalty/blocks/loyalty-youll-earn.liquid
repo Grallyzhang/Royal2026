@@ -1,17 +1,35 @@
 {% render 'loyalty-css' %}
 
-<div class="loyalty-youll-earn-widget" style="margin: 10px 0; display: flex; align-items: center; gap: 8px;">
-  <div style="color: {{ block.settings.icon_color }}; display: flex; align-items: center;">
-    {% render 'svgicon', icon: 'star' %}
-  </div>
-  <div style="display: flex; flex-direction: column;">
-    <span style="font-size: 14px; font-weight: 600; color: {{ block.settings.text_color }};">You'll Earn:</span>
-    <span class="points-value" style="font-size: 16px; font-weight: 700; color: {{ block.settings.points_color }};">
-      {% if product.price %}
-        {{ product.price | divided_by: 100 | times: 5 | floor }} Points
-      {% else %}
-        0 Points
+{% assign points_to_earn = 0 %}
+{% if product %}
+  {% assign ways_to_earn = shop.metafields.loyalty.ways_to_earn.value %}
+  {% if ways_to_earn %}
+    {% for rule in ways_to_earn %}
+      {% if rule.type == "PLACE_ORDER" %}
+        {% if rule.settings.rewardType == "percentage" %}
+          {% assign unit = rule.settings.currencyUnit | default: 1 %}
+          {% assign amount_spent = product.price | divided_by: 100.0 %}
+          {% assign points_to_earn = amount_spent | times: rule.points | divided_by: unit | floor %}
+        {% else %}
+          {% assign points_to_earn = rule.points %}
+        {% endif %}
       {% endif %}
+    {% endfor %}
+  {% else %}
+    {% assign points_to_earn = product.price | divided_by: 100 | times: 5 | floor %}
+  {% endif %}
+{% endif %}
+
+<div class="loyalty-youll-earn-widget" style="margin: 10px 0; display: flex; align-items: center; column-gap: 10px; border-radius: 4px; background: {{ block.settings.bg_color }}; padding: 7px 10px; min-height: 36px; box-sizing: border-box; width: 100%;">
+  <div style="color: {{ block.settings.icon_color }}; display: flex; align-items: center; flex-shrink: 0; width: 24px; height: 24px;">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="12" cy="12" r="12" fill="currentColor"/>
+      <path d="M7.5 12.5L10.5 15.5L17 9" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div style="display: flex; align-items: center;">
+    <span style="font-size: 13px; font-weight: 400; line-height: 22px; color: {{ block.settings.text_color }}; margin: 0; letter-spacing: 0; font-family: Inter, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', SimHei, Arial, Helvetica, sans-serif;">
+      You'll earn <span style="color: {{ block.settings.points_color }};">{{ points_to_earn }}</span> points on this purchase. 🎉
     </span>
   </div>
 </div>
@@ -25,6 +43,12 @@
   "name": "You'll Earn Widget",
   "target": "section",
   "settings": [
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Background Color",
+      "default": "#e9e8ea"
+    },
     {
       "type": "color",
       "id": "icon_color",
@@ -41,7 +65,7 @@
       "type": "color",
       "id": "points_color",
       "label": "Points Color",
-      "default": "#F7C56F"
+      "default": "#000000"
     },
     {
       "type": "textarea",

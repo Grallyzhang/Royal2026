@@ -72,6 +72,7 @@ model Customer {
   updatedAt   DateTime @default(now()) @updatedAt
   ordersCount Int      @default(0)
   totalSpent  Decimal  @default(0.00)
+  birthday    String?  // format: "MM-DD" or "YYYY-MM-DD"
   
   transactions PointTransaction[]
 }
@@ -156,6 +157,18 @@ model ReferralSetting {
 
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
+}
+
+model Translation {
+  id        Int      @id @default(autoincrement())
+  shop      String
+  locale    String
+  key       String   // e.g., "pointsNameSingular", "pointsNamePlural"
+  value     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([shop, locale, key])
 }
 
 model CartLoyalty {

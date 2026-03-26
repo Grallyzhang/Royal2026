@@ -57,7 +57,7 @@ export default function ProductPageEarningPoints() {
   const isSaving = navigation.state === "submitting";
 
   const [enabled, setEnabled] = useState(true);
-  const [message, setMessage] = useState("You'll Earn: {points} Points");
+  const [message, setMessage] = useState("You'll earn {points} points on this purchase. 🎉");
   const [iconColor, setIconColor] = useState("#F7C56F");
 
   const handleSave = () => {

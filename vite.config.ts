@@ -42,11 +42,11 @@ if (hmrConfig.host !== "localhost") {
 
 export default defineConfig({
   server: {
-    allowedHosts: [host, "frqq.zeabur.app", "frqq.zeabur.app:8990"],
+    allowedHosts: [host, "royal2026.zeabur.app"],
     cors: {
       origin: "*",
       methods: ["GET", "POST", "OPTIONS"],
-      preflightContinue: true,
+      preflightContinue: false,
     },
     port: Number(process.env.PORT || 3000),
     hmr: hmrConfig,

@@ -2,15 +2,26 @@ import prisma from "../db.server";
 import { data } from "react-router";
 import type { Route } from "./+types/api.activity.$customerId";
 
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+};
+
+export const options = () => {
+  return new Response(null, {
+    status: 204,
+    headers: corsHeaders,
+  });
+};
+
 export const loader = async ({ params }: Route.LoaderArgs) => {
   const customerId = params.customerId;
   
   if (!customerId) {
     throw data({ error: "Customer ID is required" }, {
       status: 400,
-      headers: {
-        "Access-Control-Allow-Origin": "*",
-      }
+      headers: corsHeaders
     });
   }
 
@@ -30,17 +41,13 @@ export const loader = async ({ params }: Route.LoaderArgs) => {
     });
 
     return data({ transactions }, {
-      headers: {
-        "Access-Control-Allow-Origin": "*",
-      }
+      headers: corsHeaders
     });
   } catch (error) {
     console.error("Error fetching transactions:", error);
     throw data({ error: "Failed to fetch transactions" }, {
       status: 500,
-      headers: {
-        "Access-Control-Allow-Origin": "*",
-      }
+      headers: corsHeaders
     });
   }
 };

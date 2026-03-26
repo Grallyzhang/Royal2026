@@ -128,6 +128,82 @@ export const action = async ({ request }: Route.ActionArgs) => {
           })),
         })
       ]);
+      
+      // Initialize app metafields for new customers
+      for (const c of newCustomers) {
+        await admin.graphql(
+          `#graphql
+          mutation metafieldsSet($metafields: [MetafieldsSetInput!]!) {
+            metafieldsSet(metafields: $metafields) {
+              metafields { id }
+              userErrors { field message }
+            }
+          }`,
+          {
+            variables: {
+              metafields: [
+                {
+                  ownerId: c.id,
+                  namespace: "$app",
+                  key: "loyalty_points",
+                  type: "number_integer",
+                  value: "0",
+                },
+                {
+                  ownerId: c.id,
+                  namespace: "$app",
+                  key: "loyalty_tier",
+                  type: "single_line_text_field",
+                  value: String(defaultTier),
+                }
+              ]
+            }
+          }
+        );
+      }
+    }
+    
+    // Also try to sync existing customers if their metafields are missing/out of sync
+    for (const ec of existingCustomers) {
+        const fullCustomer = await prisma.customer.findUnique({ where: { id: ec.id } });
+        if (fullCustomer) {
+            await admin.graphql(
+              `#graphql
+              mutation metafieldsSet($metafields: [MetafieldsSetInput!]!) {
+                metafieldsSet(metafields: $metafields) {
+                  metafields { id }
+                  userErrors { field message }
+                }
+              }`,
+              {
+                variables: {
+                  metafields: [
+                    {
+                      ownerId: ec.id,
+                      namespace: "$app",
+                      key: "loyalty_points",
+                      type: "number_integer",
+                      value: String(fullCustomer.points || 0),
+                    },
+                    {
+                      ownerId: ec.id,
+                      namespace: "$app",
+                      key: "loyalty_tier",
+                      type: "single_line_text_field",
+                      value: String(fullCustomer.tier || "Bronze"),
+                    },
+                    ...(fullCustomer.birthday ? [{
+                      ownerId: ec.id,
+                      namespace: "$app",
+                      key: "birthday",
+                      type: "single_line_text_field",
+                      value: String(fullCustomer.birthday),
+                    }] : [])
+                  ]
+                }
+              }
+            );
+        }
     }
     
     return { ok: true, imported: newCustomers.length };
@@ -173,6 +249,37 @@ export const action = async ({ request }: Route.ActionArgs) => {
         }
       });
     }
+
+    // Sync points to customer app metafield
+    await admin.graphql(
+      `#graphql
+      mutation metafieldsSet($metafields: [MetafieldsSetInput!]!) {
+        metafieldsSet(metafields: $metafields) {
+          metafields { id }
+          userErrors { field message }
+        }
+      }`,
+      {
+        variables: {
+          metafields: [
+            {
+              ownerId: id,
+              namespace: "$app",
+              key: "loyalty_points",
+              type: "number_integer",
+              value: String(points),
+            },
+            {
+              ownerId: id,
+              namespace: "$app",
+              key: "loyalty_tier",
+              type: "single_line_text_field",
+              value: String(newTier),
+            }
+          ]
+        }
+      }
+    );
 
     // Sync activity to customer metafield
     const recentActivity = await prisma.pointTransaction.findMany({

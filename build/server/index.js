@@ -9,10 +9,11 @@ import "@shopify/shopify-app-react-router/adapters/node";
 import { shopifyApp, AppDistribution, ApiVersion, LoginErrorType, boundary } from "@shopify/shopify-app-react-router/server";
 import { PrismaSessionStorage } from "@shopify/shopify-app-session-storage-prisma";
 import { createRequire } from "module";
+import jwt from "jsonwebtoken";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 import { useState, useEffect, useCallback } from "react";
 import { NavMenu } from "@shopify/app-bridge-react";
-import { AppProvider as AppProvider$1, Page, BlockStack, InlineStack, Button, Box, Badge, Text, Banner, Grid, Card, Layout, Checkbox, TextField, ProgressBar, Divider, Select, RadioButton, Icon, rgbToHsb, hexToRgb, rgbToHex, hsbToRgb, Popover, ColorPicker, Thumbnail, DropZone, Modal, ActionList, FormLayout, ChoiceList, Tag, LegacyStack, useIndexResourceState, IndexTable } from "@shopify/polaris";
+import { AppProvider as AppProvider$1, Page, BlockStack, InlineStack, Button, Box, Badge, Modal, Text, Banner, Grid, Card, Layout, Checkbox, TextField, ProgressBar, Divider, Select, RadioButton, Icon, rgbToHsb, hexToRgb, rgbToHex, hsbToRgb, Popover, ColorPicker, Thumbnail, DropZone, ActionList, FormLayout, ChoiceList, Tag, LegacyStack, useIndexResourceState, IndexTable } from "@shopify/polaris";
 import { InfoIcon, XIcon, GiftCardIcon, StarIcon, PlusIcon, DeleteIcon, SearchIcon, EditIcon } from "@shopify/polaris-icons";
 const require$1 = createRequire(import.meta.url);
 let PrismaClient;
@@ -30,6 +31,7 @@ const prisma = global.prismaGlobal_v2 ?? new PrismaClient();
 const scopes = ((_a = process.env.SCOPES) == null ? void 0 : _a.split(",")) || [];
 if (!scopes.includes("read_customers")) scopes.push("read_customers");
 if (!scopes.includes("read_orders")) scopes.push("read_orders");
+if (!scopes.includes("read_locales")) scopes.push("read_locales");
 const shopify = shopifyApp({
   apiKey: process.env.SHOPIFY_API_KEY,
   apiSecretKey: process.env.SHOPIFY_API_SECRET || "",
@@ -47,7 +49,7 @@ const shopify = shopifyApp({
 ApiVersion.October25;
 const addDocumentResponseHeaders = shopify.addDocumentResponseHeaders;
 const authenticate = shopify.authenticate;
-const unauthenticated = shopify.unauthenticated;
+shopify.unauthenticated;
 const login = shopify.login;
 shopify.registerWebhooks;
 shopify.sessionStorage;
@@ -120,7 +122,242 @@ const route0 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProper
   __proto__: null,
   default: root
 }, Symbol.toStringTag, { value: "Module" }));
-const action$c = async ({
+const corsHeaders$2 = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization"
+};
+const options$2 = () => {
+  return new Response(null, {
+    status: 204,
+    headers: corsHeaders$2
+  });
+};
+const action$g = async ({
+  request,
+  params
+}) => {
+  if (request.method !== "POST") {
+    return data({
+      error: "Method not allowed"
+    }, {
+      status: 405,
+      headers: corsHeaders$2
+    });
+  }
+  const authHeader = request.headers.get("Authorization");
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return data({
+      error: "Unauthorized: Missing session token"
+    }, {
+      status: 401,
+      headers: corsHeaders$2
+    });
+  }
+  const token = authHeader.replace(/^Bearer\s+/i, "");
+  try {
+    const SHOPIFY_API_SECRET = process.env.SHOPIFY_API_SECRET;
+    const SHOPIFY_CLIENT_ID = process.env.SHOPIFY_API_KEY;
+    if (SHOPIFY_API_SECRET && SHOPIFY_CLIENT_ID) {
+      const payload = jwt.verify(token, SHOPIFY_API_SECRET);
+      if (payload.aud !== SHOPIFY_CLIENT_ID) {
+        return data({
+          error: "Invalid audience"
+        }, {
+          status: 401,
+          headers: corsHeaders$2
+        });
+      }
+      const customerGid = payload.sub;
+      if (!customerGid) {
+        return data({
+          error: "No customer in session"
+        }, {
+          status: 403,
+          headers: corsHeaders$2
+        });
+      }
+    }
+  } catch (err) {
+    return data({
+      error: "Invalid or expired session token"
+    }, {
+      status: 401,
+      headers: corsHeaders$2
+    });
+  }
+  const customerId = params.customerId;
+  if (!customerId) {
+    return data({
+      error: "Customer ID is required"
+    }, {
+      status: 400,
+      headers: corsHeaders$2
+    });
+  }
+  const numericId = customerId.replace("gid://shopify/Customer/", "");
+  const globalId = `gid://shopify/Customer/${numericId}`;
+  try {
+    const body = await request.json();
+    const birthday = body.birthday;
+    if (!birthday) {
+      return data({
+        error: "Birthday is required"
+      }, {
+        status: 400,
+        headers: corsHeaders$2
+      });
+    }
+    const updatedCustomer = await prisma.customer.update({
+      where: {
+        id: globalId
+      },
+      data: {
+        birthday
+      }
+    });
+    try {
+      const {
+        authenticate: authenticate2
+      } = require("../shopify.server");
+    } catch (e) {
+      console.error("Could not sync birthday to Shopify automatically", e);
+    }
+    return data({
+      success: true,
+      birthday: updatedCustomer.birthday
+    }, {
+      headers: corsHeaders$2
+    });
+  } catch (error) {
+    console.error("Error updating customer birthday:", error);
+    return data({
+      error: "Failed to update customer birthday"
+    }, {
+      status: 500,
+      headers: corsHeaders$2
+    });
+  }
+};
+const route1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  __proto__: null,
+  action: action$g,
+  options: options$2
+}, Symbol.toStringTag, { value: "Module" }));
+const corsHeaders$1 = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization"
+};
+const options$1 = () => {
+  return new Response(null, {
+    status: 204,
+    headers: corsHeaders$1
+  });
+};
+const action$f = async ({
+  request,
+  params
+}) => {
+  if (request.method !== "POST") {
+    return data({
+      error: "Method not allowed"
+    }, {
+      status: 405,
+      headers: corsHeaders$1
+    });
+  }
+  const authHeader = request.headers.get("Authorization");
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return data({
+      error: "Unauthorized: Missing session token"
+    }, {
+      status: 401,
+      headers: corsHeaders$1
+    });
+  }
+  const token = authHeader.replace(/^Bearer\s+/i, "");
+  try {
+    const SHOPIFY_API_SECRET = process.env.SHOPIFY_API_SECRET;
+    const SHOPIFY_CLIENT_ID = process.env.SHOPIFY_API_KEY;
+    if (!SHOPIFY_API_SECRET || !SHOPIFY_CLIENT_ID) {
+      console.error("Missing Shopify credentials in env");
+    } else {
+      const payload = jwt.verify(token, SHOPIFY_API_SECRET);
+      if (payload.aud !== SHOPIFY_CLIENT_ID) {
+        return data({
+          error: "Invalid audience"
+        }, {
+          status: 401,
+          headers: corsHeaders$1
+        });
+      }
+      const customerGid = payload.sub;
+      if (!customerGid) {
+        return data({
+          error: "No customer in session"
+        }, {
+          status: 403,
+          headers: corsHeaders$1
+        });
+      }
+      const requestedId = `gid://shopify/Customer/${params.customerId}`;
+      if (customerGid !== requestedId) {
+        console.warn(`Token sub (${customerGid}) does not match requested ID (${requestedId})`);
+      }
+    }
+  } catch (err) {
+    console.error("Session token verify failed", err);
+    return data({
+      error: "Invalid or expired session token"
+    }, {
+      status: 401,
+      headers: corsHeaders$1
+    });
+  }
+  const customerId = params.customerId;
+  if (!customerId) {
+    return data({
+      error: "Customer ID is required"
+    }, {
+      status: 400,
+      headers: corsHeaders$1
+    });
+  }
+  const numericId = customerId.replace("gid://shopify/Customer/", "");
+  const globalId = `gid://shopify/Customer/${numericId}`;
+  try {
+    const customer = await prisma.customer.findUnique({
+      where: {
+        id: globalId
+      },
+      select: {
+        points: true,
+        birthday: true
+      }
+    });
+    return data({
+      points: (customer == null ? void 0 : customer.points) || 0,
+      birthday: (customer == null ? void 0 : customer.birthday) || null
+    }, {
+      headers: corsHeaders$1
+    });
+  } catch (error) {
+    console.error("Error fetching customer points:", error);
+    return data({
+      error: "Failed to fetch customer points"
+    }, {
+      status: 500,
+      headers: corsHeaders$1
+    });
+  }
+};
+const route2 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  __proto__: null,
+  action: action$f,
+  options: options$1
+}, Symbol.toStringTag, { value: "Module" }));
+const action$e = async ({
   request
 }) => {
   const {
@@ -143,11 +380,22 @@ const action$c = async ({
   }
   return new Response();
 };
-const route1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route3 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  action: action$c
+  action: action$e
 }, Symbol.toStringTag, { value: "Module" }));
-const loader$f = async ({
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type"
+};
+const options = () => {
+  return new Response(null, {
+    status: 204,
+    headers: corsHeaders
+  });
+};
+const loader$g = async ({
   params
 }) => {
   const customerId = params.customerId;
@@ -156,9 +404,7 @@ const loader$f = async ({
       error: "Customer ID is required"
     }, {
       status: 400,
-      headers: {
-        "Access-Control-Allow-Origin": "*"
-      }
+      headers: corsHeaders
     });
   }
   const numericId = customerId.replace("gid://shopify/Customer/", "");
@@ -176,9 +422,7 @@ const loader$f = async ({
     return data({
       transactions
     }, {
-      headers: {
-        "Access-Control-Allow-Origin": "*"
-      }
+      headers: corsHeaders
     });
   } catch (error) {
     console.error("Error fetching transactions:", error);
@@ -186,17 +430,16 @@ const loader$f = async ({
       error: "Failed to fetch transactions"
     }, {
       status: 500,
-      headers: {
-        "Access-Control-Allow-Origin": "*"
-      }
+      headers: corsHeaders
     });
   }
 };
-const route2 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route4 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  loader: loader$f
+  loader: loader$g,
+  options
 }, Symbol.toStringTag, { value: "Module" }));
-const action$b = async ({
+const action$d = async ({
   request
 }) => {
   const {
@@ -214,11 +457,11 @@ const action$b = async ({
   }
   return new Response();
 };
-const route3 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route5 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  action: action$b
+  action: action$d
 }, Symbol.toStringTag, { value: "Module" }));
-const action$a = async ({
+const action$c = async ({
   request
 }) => {
   if (request.method === "OPTIONS") {
@@ -383,9 +626,9 @@ const action$a = async ({
     });
   }
 };
-const route4 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route6 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  action: action$a
+  action: action$c
 }, Symbol.toStringTag, { value: "Module" }));
 function loginErrorMessage(loginErrors) {
   if ((loginErrors == null ? void 0 : loginErrors.shop) === LoginErrorType.MissingShop) {
@@ -395,7 +638,7 @@ function loginErrorMessage(loginErrors) {
   }
   return {};
 }
-const loader$e = async ({
+const loader$f = async ({
   request
 }) => {
   const errors = loginErrorMessage(await login(request));
@@ -403,7 +646,7 @@ const loader$e = async ({
     errors
   };
 };
-const action$9 = async ({
+const action$b = async ({
   request
 }) => {
   const errors = loginErrorMessage(await login(request));
@@ -442,13 +685,13 @@ const route$1 = UNSAFE_withComponentProps(function Auth() {
     })
   });
 });
-const route5 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route7 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  action: action$9,
+  action: action$b,
   default: route$1,
-  loader: loader$e
+  loader: loader$f
 }, Symbol.toStringTag, { value: "Module" }));
-const action$8 = async ({
+const action$a = async ({
   request
 }) => {
   if (request.method === "OPTIONS") {
@@ -566,11 +809,11 @@ const action$8 = async ({
     });
   }
 };
-const route6 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route8 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  action: action$8
+  action: action$a
 }, Symbol.toStringTag, { value: "Module" }));
-const loader$d = async ({
+const loader$e = async ({
   request
 }) => {
   await authenticate.admin(request);
@@ -579,10 +822,10 @@ const loader$d = async ({
 const headers$1 = (headersArgs) => {
   return boundary.headers(headersArgs);
 };
-const route7 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route9 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   headers: headers$1,
-  loader: loader$d
+  loader: loader$e
 }, Symbol.toStringTag, { value: "Module" }));
 const index = "_index_1hqgz_1";
 const heading = "_heading_1hqgz_21";
@@ -604,7 +847,7 @@ const styles = {
   button,
   list
 };
-const loader$c = async ({
+const loader$d = async ({
   request
 }) => {
   const url = new URL(request.url);
@@ -668,10 +911,10 @@ const route = UNSAFE_withComponentProps(function App2() {
     })
   });
 });
-const route8 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route10 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: route,
-  loader: loader$c
+  loader: loader$d
 }, Symbol.toStringTag, { value: "Module" }));
 const polarisStyles = "/assets/styles-x1cbIzLV.css";
 const Polaris = /* @__PURE__ */ JSON.parse('{"ActionMenu":{"Actions":{"moreActions":"More actions"},"RollupActions":{"rollupButton":"View actions"}},"ActionList":{"SearchField":{"clearButtonLabel":"Clear","search":"Search","placeholder":"Search actions"}},"Avatar":{"label":"Avatar","labelWithInitials":"Avatar with initials {initials}"},"Autocomplete":{"spinnerAccessibilityLabel":"Loading","ellipsis":"{content}…"},"Badge":{"PROGRESS_LABELS":{"incomplete":"Incomplete","partiallyComplete":"Partially complete","complete":"Complete"},"TONE_LABELS":{"info":"Info","success":"Success","warning":"Warning","critical":"Critical","attention":"Attention","new":"New","readOnly":"Read-only","enabled":"Enabled"},"progressAndTone":"{toneLabel} {progressLabel}"},"Banner":{"dismissButton":"Dismiss notification"},"Button":{"spinnerAccessibilityLabel":"Loading"},"Common":{"checkbox":"checkbox","undo":"Undo","cancel":"Cancel","clear":"Clear","close":"Close","submit":"Submit","more":"More"},"ContextualSaveBar":{"save":"Save","discard":"Discard"},"DataTable":{"sortAccessibilityLabel":"sort {direction} by","navAccessibilityLabel":"Scroll table {direction} one column","totalsRowHeading":"Totals","totalRowHeading":"Total"},"DatePicker":{"previousMonth":"Show previous month, {previousMonthName} {showPreviousYear}","nextMonth":"Show next month, {nextMonth} {nextYear}","today":"Today ","start":"Start of range","end":"End of range","months":{"january":"January","february":"February","march":"March","april":"April","may":"May","june":"June","july":"July","august":"August","september":"September","october":"October","november":"November","december":"December"},"days":{"monday":"Monday","tuesday":"Tuesday","wednesday":"Wednesday","thursday":"Thursday","friday":"Friday","saturday":"Saturday","sunday":"Sunday"},"daysAbbreviated":{"monday":"Mo","tuesday":"Tu","wednesday":"We","thursday":"Th","friday":"Fr","saturday":"Sa","sunday":"Su"}},"DiscardConfirmationModal":{"title":"Discard all unsaved changes","message":"If you discard changes, you’ll delete any edits you made since you last saved.","primaryAction":"Discard changes","secondaryAction":"Continue editing"},"DropZone":{"single":{"overlayTextFile":"Drop file to upload","overlayTextImage":"Drop image to upload","overlayTextVideo":"Drop video to upload","actionTitleFile":"Add file","actionTitleImage":"Add image","actionTitleVideo":"Add video","actionHintFile":"or drop file to upload","actionHintImage":"or drop image to upload","actionHintVideo":"or drop video to upload","labelFile":"Upload file","labelImage":"Upload image","labelVideo":"Upload video"},"allowMultiple":{"overlayTextFile":"Drop files to upload","overlayTextImage":"Drop images to upload","overlayTextVideo":"Drop videos to upload","actionTitleFile":"Add files","actionTitleImage":"Add images","actionTitleVideo":"Add videos","actionHintFile":"or drop files to upload","actionHintImage":"or drop images to upload","actionHintVideo":"or drop videos to upload","labelFile":"Upload files","labelImage":"Upload images","labelVideo":"Upload videos"},"errorOverlayTextFile":"File type is not valid","errorOverlayTextImage":"Image type is not valid","errorOverlayTextVideo":"Video type is not valid"},"EmptySearchResult":{"altText":"Empty search results"},"Frame":{"skipToContent":"Skip to content","navigationLabel":"Navigation","Navigation":{"closeMobileNavigationLabel":"Close navigation"}},"FullscreenBar":{"back":"Back","accessibilityLabel":"Exit fullscreen mode"},"Filters":{"moreFilters":"More filters","moreFiltersWithCount":"More filters ({count})","filter":"Filter {resourceName}","noFiltersApplied":"No filters applied","cancel":"Cancel","done":"Done","clearAllFilters":"Clear all filters","clear":"Clear","clearLabel":"Clear {filterName}","addFilter":"Add filter","clearFilters":"Clear all","searchInView":"in:{viewName}"},"FilterPill":{"clear":"Clear","unsavedChanges":"Unsaved changes - {label}"},"IndexFilters":{"searchFilterTooltip":"Search and filter","searchFilterTooltipWithShortcut":"Search and filter (F)","searchFilterAccessibilityLabel":"Search and filter results","sort":"Sort your results","addView":"Add a new view","newView":"Custom search","SortButton":{"ariaLabel":"Sort the results","tooltip":"Sort","title":"Sort by","sorting":{"asc":"Ascending","desc":"Descending","az":"A-Z","za":"Z-A"}},"EditColumnsButton":{"tooltip":"Edit columns","accessibilityLabel":"Customize table column order and visibility"},"UpdateButtons":{"cancel":"Cancel","update":"Update","save":"Save","saveAs":"Save as","modal":{"title":"Save view as","label":"Name","sameName":"A view with this name already exists. Please choose a different name.","save":"Save","cancel":"Cancel"}}},"IndexProvider":{"defaultItemSingular":"Item","defaultItemPlural":"Items","allItemsSelected":"All {itemsLength}+ {resourceNamePlural} are selected","selected":"{selectedItemsCount} selected","a11yCheckboxDeselectAllSingle":"Deselect {resourceNameSingular}","a11yCheckboxSelectAllSingle":"Select {resourceNameSingular}","a11yCheckboxDeselectAllMultiple":"Deselect all {itemsLength} {resourceNamePlural}","a11yCheckboxSelectAllMultiple":"Select all {itemsLength} {resourceNamePlural}"},"IndexTable":{"emptySearchTitle":"No {resourceNamePlural} found","emptySearchDescription":"Try changing the filters or search term","onboardingBadgeText":"New","resourceLoadingAccessibilityLabel":"Loading {resourceNamePlural}…","selectAllLabel":"Select all {resourceNamePlural}","selected":"{selectedItemsCount} selected","undo":"Undo","selectAllItems":"Select all {itemsLength}+ {resourceNamePlural}","selectItem":"Select {resourceName}","selectButtonText":"Select","sortAccessibilityLabel":"sort {direction} by"},"Loading":{"label":"Page loading bar"},"Modal":{"iFrameTitle":"body markup","modalWarning":"These required properties are missing from Modal: {missingProps}"},"Page":{"Header":{"rollupActionsLabel":"View actions for {title}","pageReadyAccessibilityLabel":"{title}. This page is ready"}},"Pagination":{"previous":"Previous","next":"Next","pagination":"Pagination"},"ProgressBar":{"negativeWarningMessage":"Values passed to the progress prop shouldn’t be negative. Resetting {progress} to 0.","exceedWarningMessage":"Values passed to the progress prop shouldn’t exceed 100. Setting {progress} to 100."},"ResourceList":{"sortingLabel":"Sort by","defaultItemSingular":"item","defaultItemPlural":"items","showing":"Showing {itemsCount} {resource}","showingTotalCount":"Showing {itemsCount} of {totalItemsCount} {resource}","loading":"Loading {resource}","selected":"{selectedItemsCount} selected","allItemsSelected":"All {itemsLength}+ {resourceNamePlural} in your store are selected","allFilteredItemsSelected":"All {itemsLength}+ {resourceNamePlural} in this filter are selected","selectAllItems":"Select all {itemsLength}+ {resourceNamePlural} in your store","selectAllFilteredItems":"Select all {itemsLength}+ {resourceNamePlural} in this filter","emptySearchResultTitle":"No {resourceNamePlural} found","emptySearchResultDescription":"Try changing the filters or search term","selectButtonText":"Select","a11yCheckboxDeselectAllSingle":"Deselect {resourceNameSingular}","a11yCheckboxSelectAllSingle":"Select {resourceNameSingular}","a11yCheckboxDeselectAllMultiple":"Deselect all {itemsLength} {resourceNamePlural}","a11yCheckboxSelectAllMultiple":"Select all {itemsLength} {resourceNamePlural}","Item":{"actionsDropdownLabel":"Actions for {accessibilityLabel}","actionsDropdown":"Actions dropdown","viewItem":"View details for {itemName}"},"BulkActions":{"actionsActivatorLabel":"Actions","moreActionsActivatorLabel":"More actions"}},"SkeletonPage":{"loadingLabel":"Page loading"},"Tabs":{"newViewAccessibilityLabel":"Create new view","newViewTooltip":"Create view","toggleTabsLabel":"More views","Tab":{"rename":"Rename view","duplicate":"Duplicate view","edit":"Edit view","editColumns":"Edit columns","delete":"Delete view","copy":"Copy of {name}","deleteModal":{"title":"Delete view?","description":"This can’t be undone. {viewName} view will no longer be available in your admin.","cancel":"Cancel","delete":"Delete view"}},"RenameModal":{"title":"Rename view","label":"Name","cancel":"Cancel","create":"Save","errors":{"sameName":"A view with this name already exists. Please choose a different name."}},"DuplicateModal":{"title":"Duplicate view","label":"Name","cancel":"Cancel","create":"Create view","errors":{"sameName":"A view with this name already exists. Please choose a different name."}},"CreateViewModal":{"title":"Create new view","label":"Name","cancel":"Cancel","create":"Create view","errors":{"sameName":"A view with this name already exists. Please choose a different name."}}},"Tag":{"ariaLabel":"Remove {children}"},"TextField":{"characterCount":"{count} characters","characterCountWithMaxLength":"{count} of {limit} characters used"},"TooltipOverlay":{"accessibilityLabel":"Tooltip: {label}"},"TopBar":{"toggleMenuLabel":"Toggle menu","SearchField":{"clearButtonLabel":"Clear","search":"Search"}},"MediaCard":{"dismissButton":"Dismiss","popoverButton":"Actions"},"VideoThumbnail":{"playButtonA11yLabel":{"default":"Play video","defaultWithDuration":"Play video of length {duration}","duration":{"hours":{"other":{"only":"{hourCount} hours","andMinutes":"{hourCount} hours and {minuteCount} minutes","andMinute":"{hourCount} hours and {minuteCount} minute","minutesAndSeconds":"{hourCount} hours, {minuteCount} minutes, and {secondCount} seconds","minutesAndSecond":"{hourCount} hours, {minuteCount} minutes, and {secondCount} second","minuteAndSeconds":"{hourCount} hours, {minuteCount} minute, and {secondCount} seconds","minuteAndSecond":"{hourCount} hours, {minuteCount} minute, and {secondCount} second","andSeconds":"{hourCount} hours and {secondCount} seconds","andSecond":"{hourCount} hours and {secondCount} second"},"one":{"only":"{hourCount} hour","andMinutes":"{hourCount} hour and {minuteCount} minutes","andMinute":"{hourCount} hour and {minuteCount} minute","minutesAndSeconds":"{hourCount} hour, {minuteCount} minutes, and {secondCount} seconds","minutesAndSecond":"{hourCount} hour, {minuteCount} minutes, and {secondCount} second","minuteAndSeconds":"{hourCount} hour, {minuteCount} minute, and {secondCount} seconds","minuteAndSecond":"{hourCount} hour, {minuteCount} minute, and {secondCount} second","andSeconds":"{hourCount} hour and {secondCount} seconds","andSecond":"{hourCount} hour and {secondCount} second"}},"minutes":{"other":{"only":"{minuteCount} minutes","andSeconds":"{minuteCount} minutes and {secondCount} seconds","andSecond":"{minuteCount} minutes and {secondCount} second"},"one":{"only":"{minuteCount} minute","andSeconds":"{minuteCount} minute and {secondCount} seconds","andSecond":"{minuteCount} minute and {secondCount} second"}},"seconds":{"other":"{secondCount} seconds","one":"{secondCount} second"}}}}}');
@@ -682,7 +925,7 @@ const links = () => [{
   rel: "stylesheet",
   href: polarisStyles
 }];
-const loader$b = async ({
+const loader$c = async ({
   request
 }) => {
   await authenticate.admin(request);
@@ -730,15 +973,43 @@ const ErrorBoundary = UNSAFE_withErrorBoundaryProps(function ErrorBoundary2() {
 const headers = (headersArgs) => {
   return boundary.headers(headersArgs);
 };
-const route9 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route11 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   ErrorBoundary,
   default: app,
   headers,
   links,
-  loader: loader$b
+  loader: loader$c
 }, Symbol.toStringTag, { value: "Module" }));
-const loader$a = async ({
+const action$9 = async ({
+  request
+}) => {
+  const {
+    session
+  } = await authenticate.admin(request);
+  const shop = session.shop;
+  const formData = await request.formData();
+  const actionType = formData.get("action");
+  if (actionType === "setAppEmbed") {
+    await prisma.settings.upsert({
+      where: {
+        shop
+      },
+      update: {
+        appEmbed: true
+      },
+      create: {
+        shop,
+        appEmbed: true
+      }
+    });
+    return {
+      success: true
+    };
+  }
+  return null;
+};
+const loader$b = async ({
   request
 }) => {
   const {
@@ -753,7 +1024,8 @@ const loader$a = async ({
   if (!settings) {
     settings = await prisma.settings.create({
       data: {
-        shop
+        shop,
+        appEmbed: false
       }
     });
   }
@@ -766,6 +1038,8 @@ const app_customize_storefront = UNSAFE_withComponentProps(function CustomizeSto
   const {
     settings
   } = useLoaderData();
+  const submit = useSubmit();
+  const [isEmbedModalOpen, setIsEmbedModalOpen] = useState(false);
   const sections = [{
     title: "Customize how your loyalty program appears on the storefront",
     items: [{
@@ -791,7 +1065,8 @@ const app_customize_storefront = UNSAFE_withComponentProps(function CustomizeSto
       title: "Translate rules & benefits",
       description: "Translate texts like earn/redeem rule names, vip tiers, memberships and referral benefits",
       status: null,
-      image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/translate.png?v=1731654321"
+      image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/translate.png?v=1731654321",
+      url: "/app/translate"
     }]
   }, {
     title: "New customer accounts",
@@ -810,7 +1085,7 @@ const app_customize_storefront = UNSAFE_withComponentProps(function CustomizeSto
       children: [/* @__PURE__ */ jsxs(InlineStack, {
         align: "start",
         children: [/* @__PURE__ */ jsx(Button, {
-          onClick: () => window.open(`https://${settings.shop}/admin/themes/current/editor?context=apps`, "_blank"),
+          onClick: () => setIsEmbedModalOpen(true),
           children: "App Embed"
         }), /* @__PURE__ */ jsx(Box, {
           paddingInlineStart: "200",
@@ -819,6 +1094,33 @@ const app_customize_storefront = UNSAFE_withComponentProps(function CustomizeSto
             children: settings.appEmbed ? "Active" : "Inactive"
           })
         })]
+      }), /* @__PURE__ */ jsx(Modal, {
+        open: isEmbedModalOpen,
+        onClose: () => setIsEmbedModalOpen(false),
+        title: "App Embed Status",
+        primaryAction: {
+          content: "Go to Embed",
+          onAction: () => {
+            window.open(`https://${settings.shop}/admin/themes/current/editor?context=apps`, "_blank");
+            setIsEmbedModalOpen(false);
+          }
+        },
+        secondaryActions: [{
+          content: "Already Embed",
+          onAction: () => {
+            submit({
+              action: "setAppEmbed"
+            }, {
+              method: "post"
+            });
+            setIsEmbedModalOpen(false);
+          }
+        }],
+        children: /* @__PURE__ */ jsx(Modal.Section, {
+          children: /* @__PURE__ */ jsx("p", {
+            children: "Please confirm if you have enabled the App Embed in your theme settings."
+          })
+        })
       }), sections.map((section, sectionIndex) => /* @__PURE__ */ jsx(Box, {
         children: /* @__PURE__ */ jsxs(BlockStack, {
           gap: "400",
@@ -916,12 +1218,13 @@ const app_customize_storefront = UNSAFE_withComponentProps(function CustomizeSto
     })
   });
 });
-const route10 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route12 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
+  action: action$9,
   default: app_customize_storefront,
-  loader: loader$a
+  loader: loader$b
 }, Symbol.toStringTag, { value: "Module" }));
-const loader$9 = async ({
+const loader$a = async ({
   request
 }) => {
   const {
@@ -944,7 +1247,7 @@ const loader$9 = async ({
     settings
   };
 };
-const action$7 = async ({
+const action$8 = async ({
   request
 }) => {
   const {
@@ -974,7 +1277,7 @@ const app_product_earning = UNSAFE_withComponentProps(function ProductPageEarnin
   const navigation = useNavigation();
   const isSaving = navigation.state === "submitting";
   const [enabled, setEnabled] = useState(true);
-  const [message, setMessage] = useState("You'll Earn: {points} Points");
+  const [message, setMessage] = useState("You'll earn {points} points on this purchase. 🎉");
   const [iconColor, setIconColor] = useState("#F7C56F");
   const handleSave = () => {
     const payload = {
@@ -1040,13 +1343,13 @@ const app_product_earning = UNSAFE_withComponentProps(function ProductPageEarnin
     })
   });
 });
-const route11 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route13 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  action: action$7,
+  action: action$8,
   default: app_product_earning,
-  loader: loader$9
+  loader: loader$a
 }, Symbol.toStringTag, { value: "Module" }));
-async function loader$8({
+async function loader$9({
   request
 }) {
   await authenticate.admin(request);
@@ -1062,7 +1365,7 @@ async function loader$8({
     tiers
   });
 }
-async function action$6({
+async function action$7({
   request
 }) {
   const {
@@ -1426,13 +1729,13 @@ const app_vip_tier__index = UNSAFE_withComponentProps(function VIPTier() {
     })
   });
 });
-const route12 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route14 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  action: action$6,
+  action: action$7,
   default: app_vip_tier__index,
-  loader: loader$8
+  loader: loader$9
 }, Symbol.toStringTag, { value: "Module" }));
-const loader$7 = async ({
+const loader$8 = async ({
   request
 }) => {
   var _a2, _b;
@@ -1468,7 +1771,7 @@ const loader$7 = async ({
     initialTranslations: metafieldContent
   };
 };
-const action$5 = async ({
+const action$6 = async ({
   request
 }) => {
   var _a2, _b, _c;
@@ -1527,6 +1830,7 @@ const app_dedicated_page = UNSAFE_withComponentProps(function DedicatedLoyaltyPa
   } = useLoaderData();
   const submit = useSubmit();
   const navigation = useNavigation();
+  const navigate = useNavigate();
   const isSaving = navigation.state === "submitting";
   const [selectedLanguage, setSelectedLanguage] = useState(((_a2 = locales.find((l) => l.primary)) == null ? void 0 : _a2.locale) || "en");
   const [translations2, setTranslations] = useState(initialTranslations || {
@@ -1597,7 +1901,7 @@ const app_dedicated_page = UNSAFE_withComponentProps(function DedicatedLoyaltyPa
   return /* @__PURE__ */ jsx(Page, {
     backAction: {
       content: "Customize Storefront",
-      url: "/app/customize_storefront"
+      onAction: () => navigate("/app/customize_storefront")
     },
     title: "Dedicated loyalty page",
     primaryAction: {
@@ -1811,13 +2115,13 @@ const app_dedicated_page = UNSAFE_withComponentProps(function DedicatedLoyaltyPa
     })
   });
 });
-const route13 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route15 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  action: action$5,
+  action: action$6,
   default: app_dedicated_page,
-  loader: loader$7
+  loader: loader$8
 }, Symbol.toStringTag, { value: "Module" }));
-const loader$6 = async ({
+const loader$7 = async ({
   request
 }) => {
   await authenticate.admin(request);
@@ -2241,12 +2545,12 @@ const app_general_style = UNSAFE_withComponentProps(function GeneralStyle() {
     })
   });
 });
-const route14 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route16 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: app_general_style,
-  loader: loader$6
+  loader: loader$7
 }, Symbol.toStringTag, { value: "Module" }));
-const loader$5 = async ({
+const loader$6 = async ({
   request
 }) => {
   const {
@@ -2262,7 +2566,7 @@ const loader$5 = async ({
     cartLoyalty
   });
 };
-const action$4 = async ({
+const action$5 = async ({
   request
 }) => {
   var _a2, _b, _c, _d, _e;
@@ -3014,13 +3318,13 @@ const app_cart_loyalty = UNSAFE_withComponentProps(function CartLoyalty() {
     })
   });
 });
-const route15 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route17 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  action: action$4,
+  action: action$5,
   default: app_cart_loyalty,
-  loader: loader$5
+  loader: loader$6
 }, Symbol.toStringTag, { value: "Module" }));
-async function loader$4({
+async function loader$5({
   request,
   params
 }) {
@@ -3050,7 +3354,7 @@ async function loader$4({
     tier
   });
 }
-async function action$3({
+async function action$4({
   request,
   params
 }) {
@@ -3785,11 +4089,11 @@ const app_vip_tier_$id = UNSAFE_withComponentProps(function VipTierDetail() {
     })]
   });
 });
-const route16 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route18 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  action: action$3,
+  action: action$4,
   default: app_vip_tier_$id,
-  loader: loader$4
+  loader: loader$5
 }, Symbol.toStringTag, { value: "Module" }));
 const ALL_EARNING_WAYS = [
   { type: "SIGN_UP", label: "Sign up" },
@@ -4847,7 +5151,7 @@ function WayToRedeemConfig({
     }
   );
 }
-const loader$3 = async ({
+const loader$4 = async ({
   request
 }) => {
   const {
@@ -4896,7 +5200,7 @@ const loader$3 = async ({
     settings
   };
 };
-const action$2 = async ({
+const action$3 = async ({
   request
 }) => {
   const {
@@ -5247,13 +5551,13 @@ const app_additional = UNSAFE_withComponentProps(function ProgramSetting() {
     })
   });
 });
-const route17 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route19 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  action: action$2,
+  action: action$3,
   default: app_additional,
-  loader: loader$3
+  loader: loader$4
 }, Symbol.toStringTag, { value: "Module" }));
-const loader$2 = async ({
+const loader$3 = async ({
   request
 }) => {
   const {
@@ -5296,7 +5600,7 @@ const loader$2 = async ({
     tiers: tiers.map((t) => t.name)
   };
 };
-const action$1 = async ({
+const action$2 = async ({
   request
 }) => {
   const {
@@ -5375,6 +5679,69 @@ const action$1 = async ({
           createdAt: /* @__PURE__ */ new Date()
         }))
       })]);
+      for (const c of newCustomers) {
+        await admin.graphql(`#graphql
+          mutation metafieldsSet($metafields: [MetafieldsSetInput!]!) {
+            metafieldsSet(metafields: $metafields) {
+              metafields { id }
+              userErrors { field message }
+            }
+          }`, {
+          variables: {
+            metafields: [{
+              ownerId: c.id,
+              namespace: "$app",
+              key: "loyalty_points",
+              type: "number_integer",
+              value: "0"
+            }, {
+              ownerId: c.id,
+              namespace: "$app",
+              key: "loyalty_tier",
+              type: "single_line_text_field",
+              value: String(defaultTier)
+            }]
+          }
+        });
+      }
+    }
+    for (const ec of existingCustomers) {
+      const fullCustomer = await prisma.customer.findUnique({
+        where: {
+          id: ec.id
+        }
+      });
+      if (fullCustomer) {
+        await admin.graphql(`#graphql
+              mutation metafieldsSet($metafields: [MetafieldsSetInput!]!) {
+                metafieldsSet(metafields: $metafields) {
+                  metafields { id }
+                  userErrors { field message }
+                }
+              }`, {
+          variables: {
+            metafields: [{
+              ownerId: ec.id,
+              namespace: "$app",
+              key: "loyalty_points",
+              type: "number_integer",
+              value: String(fullCustomer.points || 0)
+            }, {
+              ownerId: ec.id,
+              namespace: "$app",
+              key: "loyalty_tier",
+              type: "single_line_text_field",
+              value: String(fullCustomer.tier || "Bronze")
+            }, ...fullCustomer.birthday ? [{
+              ownerId: ec.id,
+              namespace: "$app",
+              key: "birthday",
+              type: "single_line_text_field",
+              value: String(fullCustomer.birthday)
+            }] : []]
+          }
+        });
+      }
     }
     return {
       ok: true,
@@ -5429,6 +5796,29 @@ const action$1 = async ({
         }
       });
     }
+    await admin.graphql(`#graphql
+      mutation metafieldsSet($metafields: [MetafieldsSetInput!]!) {
+        metafieldsSet(metafields: $metafields) {
+          metafields { id }
+          userErrors { field message }
+        }
+      }`, {
+      variables: {
+        metafields: [{
+          ownerId: id,
+          namespace: "$app",
+          key: "loyalty_points",
+          type: "number_integer",
+          value: String(points)
+        }, {
+          ownerId: id,
+          namespace: "$app",
+          key: "loyalty_tier",
+          type: "single_line_text_field",
+          value: String(newTier)
+        }]
+      }
+    });
     const recentActivity = await prisma.pointTransaction.findMany({
       where: {
         customerId: id
@@ -5696,13 +6086,13 @@ const app_customers = UNSAFE_withComponentProps(function Customers({
     })
   });
 });
-const route18 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route20 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  action: action$1,
+  action: action$2,
   default: app_customers,
-  loader: loader$2
+  loader: loader$3
 }, Symbol.toStringTag, { value: "Module" }));
-async function loader$1({
+async function loader$2({
   request
 }) {
   const {
@@ -5720,7 +6110,7 @@ async function loader$1({
     settings
   });
 }
-async function action({
+async function action$1({
   request
 }) {
   const {
@@ -6447,10 +6837,333 @@ const app_referrals = UNSAFE_withComponentProps(function Referrals() {
     })]
   });
 });
-const route19 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route21 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  __proto__: null,
+  action: action$1,
+  default: app_referrals,
+  loader: loader$2
+}, Symbol.toStringTag, { value: "Module" }));
+const loader$1 = async ({
+  request
+}) => {
+  const {
+    admin,
+    session
+  } = await authenticate.admin(request);
+  const shop = session.shop;
+  const response = await admin.graphql(`
+    #graphql
+    query {
+      shopLocales {
+        locale
+        name
+        primary
+        published
+      }
+    }
+  `);
+  const data2 = await response.json();
+  const shopLocales = data2.data.shopLocales || [];
+  const programSetting = await prisma.programSetting.findUnique({
+    where: {
+      shop
+    }
+  });
+  const basePointsName = (programSetting == null ? void 0 : programSetting.pointsName) || "point";
+  const waysToEarn = (programSetting == null ? void 0 : programSetting.waysToEarn) ? JSON.parse(programSetting.waysToEarn) : [];
+  const waysToRedeem = (programSetting == null ? void 0 : programSetting.waysToRedeem) ? JSON.parse(programSetting.waysToRedeem) : [];
+  const vipTiers = await prisma.vipTier.findMany({
+    where: {
+      shop
+    },
+    orderBy: {
+      entryPoints: "asc"
+    },
+    include: {
+      benefits: true
+    }
+  });
+  const translations2 = await prisma.translation.findMany({
+    where: {
+      shop
+    }
+  });
+  return {
+    shopLocales,
+    basePointsName,
+    waysToEarn,
+    waysToRedeem,
+    vipTiers,
+    translations: translations2
+  };
+};
+const action = async ({
+  request
+}) => {
+  const {
+    session
+  } = await authenticate.admin(request);
+  const shop = session.shop;
+  const formData = await request.formData();
+  const locale = formData.get("locale");
+  const payloadStr = formData.get("payload");
+  if (locale && payloadStr) {
+    const payload = JSON.parse(payloadStr);
+    const operations = Object.entries(payload).map(([key, value]) => {
+      if (typeof value === "string") {
+        return prisma.translation.upsert({
+          where: {
+            shop_locale_key: {
+              shop,
+              locale,
+              key
+            }
+          },
+          update: {
+            value
+          },
+          create: {
+            shop,
+            locale,
+            key,
+            value
+          }
+        });
+      }
+      return null;
+    }).filter(Boolean);
+    await Promise.all(operations);
+  }
+  return {
+    success: true
+  };
+};
+const app_translate = UNSAFE_withComponentProps(function TranslateRules() {
+  var _a2;
+  const {
+    shopLocales,
+    basePointsName,
+    waysToEarn,
+    waysToRedeem,
+    vipTiers,
+    translations: translations2
+  } = useLoaderData();
+  const submit = useSubmit();
+  const navigation = useNavigation();
+  const navigate = useNavigate();
+  const isSaving = navigation.state === "submitting";
+  const defaultLocale = ((_a2 = shopLocales.find((l) => l.primary)) == null ? void 0 : _a2.locale) || "en";
+  const [selectedLocale, setSelectedLocale] = useState(defaultLocale);
+  const selectedLocaleData = shopLocales.find((l) => l.locale === selectedLocale);
+  const isPrimary = selectedLocaleData == null ? void 0 : selectedLocaleData.primary;
+  const [formValues, setFormValues] = useState({});
+  useEffect(() => {
+    const initialValues = {};
+    translations2.forEach((t) => {
+      if (t.locale === selectedLocale) {
+        initialValues[t.key] = t.value;
+      }
+    });
+    setFormValues(initialValues);
+  }, [selectedLocale, translations2]);
+  const handleLocaleChange = useCallback((value) => {
+    setSelectedLocale(value);
+  }, []);
+  const handleChange = (key, value) => {
+    setFormValues((prev) => ({
+      ...prev,
+      [key]: value
+    }));
+  };
+  const handleSave = () => {
+    submit({
+      locale: selectedLocale,
+      payload: JSON.stringify(formValues)
+    }, {
+      method: "post"
+    });
+  };
+  const getVal = (key) => formValues[key] || "";
+  return /* @__PURE__ */ jsx(Page, {
+    title: "Translate rules & benefits",
+    backAction: {
+      content: "Customize storefront",
+      onAction: () => navigate("/app/customize_storefront")
+    },
+    primaryAction: {
+      content: "Save",
+      onAction: handleSave,
+      loading: isSaving
+    },
+    children: /* @__PURE__ */ jsx(Layout, {
+      children: /* @__PURE__ */ jsx(Layout.Section, {
+        children: /* @__PURE__ */ jsxs(BlockStack, {
+          gap: "500",
+          children: [/* @__PURE__ */ jsx(Card, {
+            children: /* @__PURE__ */ jsxs(BlockStack, {
+              gap: "400",
+              children: [/* @__PURE__ */ jsx(Select, {
+                label: "Language",
+                options: shopLocales.map((l) => ({
+                  label: `${l.name} ${l.primary ? "(Default)" : ""}`,
+                  value: l.locale
+                })),
+                value: selectedLocale,
+                onChange: handleLocaleChange
+              }), isPrimary && /* @__PURE__ */ jsx(Banner, {
+                tone: "info",
+                children: /* @__PURE__ */ jsx("p", {
+                  children: "You're editing the default language."
+                })
+              })]
+            })
+          }), /* @__PURE__ */ jsx(Card, {
+            children: /* @__PURE__ */ jsxs(BlockStack, {
+              gap: "400",
+              children: [/* @__PURE__ */ jsx(Text, {
+                as: "h3",
+                variant: "headingMd",
+                children: "Points program"
+              }), /* @__PURE__ */ jsxs(FormLayout, {
+                children: [/* @__PURE__ */ jsx(TextField, {
+                  label: "Points name (singular)",
+                  value: getVal("pointsNameSingular"),
+                  onChange: (val) => handleChange("pointsNameSingular", val),
+                  autoComplete: "off",
+                  placeholder: isPrimary ? basePointsName : `e.g. ${basePointsName}`
+                }), /* @__PURE__ */ jsx(TextField, {
+                  label: "Points name (plural)",
+                  value: getVal("pointsNamePlural"),
+                  onChange: (val) => handleChange("pointsNamePlural", val),
+                  autoComplete: "off",
+                  placeholder: isPrimary ? `${basePointsName}s` : `e.g. ${basePointsName}s`
+                })]
+              })]
+            })
+          }), waysToEarn.length > 0 && /* @__PURE__ */ jsx(Card, {
+            children: /* @__PURE__ */ jsxs(BlockStack, {
+              gap: "400",
+              children: [/* @__PURE__ */ jsx(Text, {
+                as: "h3",
+                variant: "headingMd",
+                children: "Ways to earn points"
+              }), /* @__PURE__ */ jsx(FormLayout, {
+                children: waysToEarn.map((rule) => /* @__PURE__ */ jsx(TextField, {
+                  label: `${rule.title} - Earning rule title`,
+                  value: getVal(`earnRule_${rule.type}`),
+                  onChange: (val) => handleChange(`earnRule_${rule.type}`, val),
+                  autoComplete: "off",
+                  placeholder: isPrimary ? rule.title : `e.g. ${rule.title}`
+                }, `earnRule_${rule.type}`))
+              })]
+            })
+          }), waysToRedeem.length > 0 && /* @__PURE__ */ jsx(Card, {
+            children: /* @__PURE__ */ jsxs(BlockStack, {
+              gap: "400",
+              children: [/* @__PURE__ */ jsx(Text, {
+                as: "h3",
+                variant: "headingMd",
+                children: "Ways to redeem points"
+              }), /* @__PURE__ */ jsx(FormLayout, {
+                children: waysToRedeem.map((rule) => /* @__PURE__ */ jsx(TextField, {
+                  label: `${rule.title} - Reward title`,
+                  value: getVal(`redeemRule_${rule.id}`),
+                  onChange: (val) => handleChange(`redeemRule_${rule.id}`, val),
+                  autoComplete: "off",
+                  placeholder: isPrimary ? rule.title : `e.g. ${rule.title}`
+                }, `redeemRule_${rule.id}`))
+              })]
+            })
+          }), vipTiers.length > 0 && /* @__PURE__ */ jsx(Card, {
+            children: /* @__PURE__ */ jsxs(BlockStack, {
+              gap: "400",
+              children: [/* @__PURE__ */ jsx(Text, {
+                as: "h3",
+                variant: "headingMd",
+                children: "VIP tiers"
+              }), /* @__PURE__ */ jsx(Text, {
+                as: "h4",
+                variant: "headingSm",
+                children: "VIP tier names"
+              }), /* @__PURE__ */ jsx(FormLayout, {
+                children: vipTiers.map((tier, index2) => /* @__PURE__ */ jsx(TextField, {
+                  label: `Level ${index2} - ${tier.name}`,
+                  value: getVal(`vipTier_${tier.id}_name`),
+                  onChange: (val) => handleChange(`vipTier_${tier.id}_name`, val),
+                  autoComplete: "off",
+                  placeholder: isPrimary ? tier.name : `e.g. ${tier.name}`
+                }, `vipTier_${tier.id}_name`))
+              }), /* @__PURE__ */ jsx(Divider, {}), /* @__PURE__ */ jsx(Text, {
+                as: "h4",
+                variant: "headingSm",
+                children: "VIP tier benefits"
+              }), /* @__PURE__ */ jsx(FormLayout, {
+                children: vipTiers.flatMap((tier, index2) => tier.benefits.map((b) => {
+                  let title = b.type;
+                  try {
+                    const val = JSON.parse(b.value || "{}");
+                    switch (b.type) {
+                      case "AMOUNT_DISCOUNT":
+                        title = `$${val.amount} off`;
+                        break;
+                      case "PERCENTAGE_OFF":
+                        title = `${val.percentage}% off`;
+                        break;
+                      case "FREE_SHIPPING":
+                        title = `Free Shipping`;
+                        break;
+                      case "PRODUCT_COLLECTION":
+                        title = `Free Product`;
+                        break;
+                      case "BONUS_POINTS":
+                        title = `${val.points} Bonus Points`;
+                        break;
+                    }
+                  } catch (e) {
+                  }
+                  return /* @__PURE__ */ jsx(TextField, {
+                    label: `Level ${index2} - ${title}`,
+                    value: getVal(`vipBenefit_${b.id}_title`),
+                    onChange: (val) => handleChange(`vipBenefit_${b.id}_title`, val),
+                    autoComplete: "off",
+                    placeholder: isPrimary ? title : `e.g. ${title}`
+                  }, `vipBenefit_${b.id}_title`);
+                }))
+              })]
+            })
+          }), /* @__PURE__ */ jsx(Card, {
+            children: /* @__PURE__ */ jsxs(BlockStack, {
+              gap: "400",
+              children: [/* @__PURE__ */ jsx(Text, {
+                as: "h3",
+                variant: "headingMd",
+                children: "Referrals"
+              }), /* @__PURE__ */ jsxs(FormLayout, {
+                children: [/* @__PURE__ */ jsx(TextField, {
+                  label: "Referrer reward title",
+                  value: getVal("referralReferrerReward"),
+                  onChange: (val) => handleChange("referralReferrerReward", val),
+                  autoComplete: "off",
+                  placeholder: isPrimary ? "Referrals" : "e.g. Referrals"
+                }), /* @__PURE__ */ jsx(TextField, {
+                  label: "Referred friend reward title",
+                  value: getVal("referralFriendReward"),
+                  onChange: (val) => handleChange("referralFriendReward", val),
+                  autoComplete: "off",
+                  placeholder: isPrimary ? "Referrals" : "e.g. Referrals"
+                })]
+              })]
+            })
+          })]
+        })
+      })
+    })
+  });
+});
+const route22 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   action,
-  default: app_referrals,
+  default: app_translate,
   loader: loader$1
 }, Symbol.toStringTag, { value: "Module" }));
 const loader = async ({
@@ -6770,12 +7483,12 @@ const app__index = UNSAFE_withComponentProps(function Index() {
     })
   });
 });
-const route21 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route24 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: app__index,
   loader
 }, Symbol.toStringTag, { value: "Module" }));
-const serverManifest = { "entry": { "module": "/assets/entry.client-D4vA6opM.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/index-COdEg8ya.js"], "css": [] }, "routes": { "root": { "id": "root", "parentId": void 0, "path": "", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/root-BzoOIRlu.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/webhooks.app.scopes_update": { "id": "routes/webhooks.app.scopes_update", "parentId": "root", "path": "webhooks/app/scopes_update", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/webhooks.app.scopes_update-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.activity.$customerId": { "id": "routes/api.activity.$customerId", "parentId": "root", "path": "api/activity/:customerId", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.activity._customerId-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/webhooks.app.uninstalled": { "id": "routes/webhooks.app.uninstalled", "parentId": "root", "path": "webhooks/app/uninstalled", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/webhooks.app.uninstalled-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.redeem": { "id": "routes/api.redeem", "parentId": "root", "path": "api/redeem", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.redeem-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/auth.login": { "id": "routes/auth.login", "parentId": "root", "path": "auth/login", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/route-CU1K0VKo.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/AppProxyProvider-mr3TeswU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.earn": { "id": "routes/api.earn", "parentId": "root", "path": "api/earn", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.earn-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/auth.$": { "id": "routes/auth.$", "parentId": "root", "path": "auth/*", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/auth._-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/_index": { "id": "routes/_index", "parentId": "root", "path": void 0, "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/route-kDs284GS.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js"], "css": ["/assets/route-CNPfFM0M.css"], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app": { "id": "routes/app", "parentId": "root", "path": "app", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": true, "module": "/assets/app-Ft4cWu6e.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/AppProxyProvider-mr3TeswU.js", "/assets/context-285q3iCf.js", "/assets/context-FQ3VCDHc.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.customize_storefront": { "id": "routes/app.customize_storefront", "parentId": "routes/app", "path": "customize_storefront", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.customize_storefront-D3jVD6Q4.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-CjdV_tfe.js", "/assets/Banner-BSRpLYIs.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.product_earning": { "id": "routes/app.product_earning", "parentId": "routes/app", "path": "product_earning", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.product_earning-DSEga5qM.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-CjdV_tfe.js", "/assets/Layout-zFnIacJz.js", "/assets/Banner-BSRpLYIs.js", "/assets/Checkbox-BhlJ0wkI.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.vip_tier._index": { "id": "routes/app.vip_tier._index", "parentId": "routes/app", "path": "vip_tier", "index": true, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.vip_tier._index-QjiYG-3v.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-CjdV_tfe.js", "/assets/ProgressBar-DHtJP0DH.js", "/assets/Layout-zFnIacJz.js", "/assets/Divider-CX89IqhK.js", "/assets/Select-DN1LJWuj.js", "/assets/RadioButton-BFuaEY9H.js", "/assets/Checkbox-BhlJ0wkI.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/CSSTransition-TFnJAlww.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.dedicated_page": { "id": "routes/app.dedicated_page", "parentId": "routes/app", "path": "dedicated_page", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.dedicated_page-yeJx30FY.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-CjdV_tfe.js", "/assets/Layout-zFnIacJz.js", "/assets/Select-DN1LJWuj.js", "/assets/Divider-CX89IqhK.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.general_style": { "id": "routes/app.general_style", "parentId": "routes/app", "path": "general_style", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.general_style-mksa6lDI.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-CjdV_tfe.js", "/assets/Layout-zFnIacJz.js", "/assets/XIcon.svg-Db1GG-xU.js", "/assets/Divider-CX89IqhK.js", "/assets/ColorPicker-BCJ1-gMr.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.cart_loyalty": { "id": "routes/app.cart_loyalty", "parentId": "routes/app", "path": "cart_loyalty", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.cart_loyalty-B2dR8UMT.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-CjdV_tfe.js", "/assets/Layout-zFnIacJz.js", "/assets/Checkbox-BhlJ0wkI.js", "/assets/Select-DN1LJWuj.js", "/assets/Banner-BSRpLYIs.js", "/assets/XIcon.svg-Db1GG-xU.js", "/assets/Divider-CX89IqhK.js", "/assets/ColorPicker-BCJ1-gMr.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.vip_tier.$id": { "id": "routes/app.vip_tier.$id", "parentId": "routes/app", "path": "vip_tier/:id", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.vip_tier._id-Ch0k4TEj.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-CjdV_tfe.js", "/assets/Image-D-ONbjpx.js", "/assets/context-285q3iCf.js", "/assets/Layout-zFnIacJz.js", "/assets/RadioButton-BFuaEY9H.js", "/assets/DeleteIcon.svg-DrqWd7wV.js", "/assets/Modal-DQPMj2Pa.js", "/assets/Select-DN1LJWuj.js", "/assets/Divider-CX89IqhK.js", "/assets/Checkbox-BhlJ0wkI.js", "/assets/index-COdEg8ya.js", "/assets/context-FQ3VCDHc.js", "/assets/CSSTransition-TFnJAlww.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.additional": { "id": "routes/app.additional", "parentId": "routes/app", "path": "additional", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.additional-Jt_KNtCV.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-CjdV_tfe.js", "/assets/Modal-DQPMj2Pa.js", "/assets/Banner-BSRpLYIs.js", "/assets/Select-DN1LJWuj.js", "/assets/Checkbox-BhlJ0wkI.js", "/assets/RadioButton-BFuaEY9H.js", "/assets/LegacyStack-DEEX1VOG.js", "/assets/ProgressBar-DHtJP0DH.js", "/assets/Layout-zFnIacJz.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/context-FQ3VCDHc.js", "/assets/CSSTransition-TFnJAlww.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.customers": { "id": "routes/app.customers", "parentId": "routes/app", "path": "customers", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.customers-CqGqkwxT.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/context-285q3iCf.js", "/assets/Page-CjdV_tfe.js", "/assets/Checkbox-BhlJ0wkI.js", "/assets/LegacyStack-DEEX1VOG.js", "/assets/Image-D-ONbjpx.js", "/assets/Select-DN1LJWuj.js", "/assets/ProgressBar-DHtJP0DH.js", "/assets/Layout-zFnIacJz.js", "/assets/index-COdEg8ya.js", "/assets/CSSTransition-TFnJAlww.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.referrals": { "id": "routes/app.referrals", "parentId": "routes/app", "path": "referrals", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.referrals-CP8Khhwg.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-CjdV_tfe.js", "/assets/ProgressBar-DHtJP0DH.js", "/assets/Layout-zFnIacJz.js", "/assets/DeleteIcon.svg-DrqWd7wV.js", "/assets/Select-DN1LJWuj.js", "/assets/RadioButton-BFuaEY9H.js", "/assets/Checkbox-BhlJ0wkI.js", "/assets/Modal-DQPMj2Pa.js", "/assets/Divider-CX89IqhK.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/CSSTransition-TFnJAlww.js", "/assets/context-FQ3VCDHc.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app._index": { "id": "routes/app._index", "parentId": "routes/app", "path": void 0, "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app._index-DcX5l2Sw.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-CjdV_tfe.js", "/assets/Select-DN1LJWuj.js", "/assets/Layout-zFnIacJz.js", "/assets/Divider-CX89IqhK.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "preview-extension": { "id": "preview-extension", "parentId": "root", "path": "extensions", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app._index-DcX5l2Sw.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-CjdV_tfe.js", "/assets/Select-DN1LJWuj.js", "/assets/Layout-zFnIacJz.js", "/assets/Divider-CX89IqhK.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 } }, "url": "/assets/manifest-0b09dba0.js", "version": "0b09dba0", "sri": void 0 };
+const serverManifest = { "entry": { "module": "/assets/entry.client-D4vA6opM.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/index-COdEg8ya.js"], "css": [] }, "routes": { "root": { "id": "root", "parentId": void 0, "path": "", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/root-BzoOIRlu.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.customer.$customerId.birthday": { "id": "routes/api.customer.$customerId.birthday", "parentId": "root", "path": "api/customer/:customerId/birthday", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.customer._customerId.birthday-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.customer.$customerId.points": { "id": "routes/api.customer.$customerId.points", "parentId": "root", "path": "api/customer/:customerId/points", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.customer._customerId.points-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/webhooks.app.scopes_update": { "id": "routes/webhooks.app.scopes_update", "parentId": "root", "path": "webhooks/app/scopes_update", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/webhooks.app.scopes_update-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.activity.$customerId": { "id": "routes/api.activity.$customerId", "parentId": "root", "path": "api/activity/:customerId", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.activity._customerId-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/webhooks.app.uninstalled": { "id": "routes/webhooks.app.uninstalled", "parentId": "root", "path": "webhooks/app/uninstalled", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/webhooks.app.uninstalled-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.redeem": { "id": "routes/api.redeem", "parentId": "root", "path": "api/redeem", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.redeem-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/auth.login": { "id": "routes/auth.login", "parentId": "root", "path": "auth/login", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/route-CU1K0VKo.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/AppProxyProvider-mr3TeswU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.earn": { "id": "routes/api.earn", "parentId": "root", "path": "api/earn", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.earn-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/auth.$": { "id": "routes/auth.$", "parentId": "root", "path": "auth/*", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/auth._-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/_index": { "id": "routes/_index", "parentId": "root", "path": void 0, "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/route-kDs284GS.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js"], "css": ["/assets/route-CNPfFM0M.css"], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app": { "id": "routes/app", "parentId": "root", "path": "app", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": true, "module": "/assets/app-Ft4cWu6e.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/AppProxyProvider-mr3TeswU.js", "/assets/context-285q3iCf.js", "/assets/context-FQ3VCDHc.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.customize_storefront": { "id": "routes/app.customize_storefront", "parentId": "routes/app", "path": "customize_storefront", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.customize_storefront-DTZPCMx5.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Modal-BVfGg16s.js", "/assets/Banner-SQgrMKGI.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/context-FQ3VCDHc.js", "/assets/CSSTransition-TFnJAlww.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.product_earning": { "id": "routes/app.product_earning", "parentId": "routes/app", "path": "product_earning", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.product_earning-8W6hd8XX.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Layout-BVQtIpaO.js", "/assets/Banner-SQgrMKGI.js", "/assets/Checkbox-D4J3cGmY.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.vip_tier._index": { "id": "routes/app.vip_tier._index", "parentId": "routes/app", "path": "vip_tier", "index": true, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.vip_tier._index-DcQhf3rQ.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/ProgressBar-DIPmKD7o.js", "/assets/Layout-BVQtIpaO.js", "/assets/Divider-CX89IqhK.js", "/assets/Select-DC8P3icl.js", "/assets/RadioButton-CcuZQGat.js", "/assets/Checkbox-D4J3cGmY.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/CSSTransition-TFnJAlww.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.dedicated_page": { "id": "routes/app.dedicated_page", "parentId": "routes/app", "path": "dedicated_page", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.dedicated_page-CfXsq3iE.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Layout-BVQtIpaO.js", "/assets/Select-DC8P3icl.js", "/assets/Divider-CX89IqhK.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.general_style": { "id": "routes/app.general_style", "parentId": "routes/app", "path": "general_style", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.general_style-DQqpfd-t.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Layout-BVQtIpaO.js", "/assets/XIcon.svg-Db1GG-xU.js", "/assets/Divider-CX89IqhK.js", "/assets/ColorPicker-C7dZzXJ9.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.cart_loyalty": { "id": "routes/app.cart_loyalty", "parentId": "routes/app", "path": "cart_loyalty", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.cart_loyalty-DbfQlwCq.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Layout-BVQtIpaO.js", "/assets/Checkbox-D4J3cGmY.js", "/assets/Select-DC8P3icl.js", "/assets/Banner-SQgrMKGI.js", "/assets/XIcon.svg-Db1GG-xU.js", "/assets/Divider-CX89IqhK.js", "/assets/ColorPicker-C7dZzXJ9.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.vip_tier.$id": { "id": "routes/app.vip_tier.$id", "parentId": "routes/app", "path": "vip_tier/:id", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.vip_tier._id-DiHbCtS7.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Image-D-ONbjpx.js", "/assets/context-285q3iCf.js", "/assets/Layout-BVQtIpaO.js", "/assets/RadioButton-CcuZQGat.js", "/assets/DeleteIcon.svg-DrqWd7wV.js", "/assets/Modal-BVfGg16s.js", "/assets/Select-DC8P3icl.js", "/assets/Divider-CX89IqhK.js", "/assets/Checkbox-D4J3cGmY.js", "/assets/index-COdEg8ya.js", "/assets/context-FQ3VCDHc.js", "/assets/CSSTransition-TFnJAlww.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.additional": { "id": "routes/app.additional", "parentId": "routes/app", "path": "additional", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.additional-CbyOWMSQ.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Modal-BVfGg16s.js", "/assets/FormLayout-D2gdGFo8.js", "/assets/Banner-SQgrMKGI.js", "/assets/Select-DC8P3icl.js", "/assets/Checkbox-D4J3cGmY.js", "/assets/RadioButton-CcuZQGat.js", "/assets/LegacyStack-_d49YG6F.js", "/assets/ProgressBar-DIPmKD7o.js", "/assets/Layout-BVQtIpaO.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/context-FQ3VCDHc.js", "/assets/CSSTransition-TFnJAlww.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.customers": { "id": "routes/app.customers", "parentId": "routes/app", "path": "customers", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.customers-D0pwTkP-.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/context-285q3iCf.js", "/assets/Page-Bak2VvDu.js", "/assets/Checkbox-D4J3cGmY.js", "/assets/LegacyStack-_d49YG6F.js", "/assets/Image-D-ONbjpx.js", "/assets/Select-DC8P3icl.js", "/assets/ProgressBar-DIPmKD7o.js", "/assets/Layout-BVQtIpaO.js", "/assets/index-COdEg8ya.js", "/assets/CSSTransition-TFnJAlww.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.referrals": { "id": "routes/app.referrals", "parentId": "routes/app", "path": "referrals", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.referrals-DOW36WJ5.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/ProgressBar-DIPmKD7o.js", "/assets/Layout-BVQtIpaO.js", "/assets/DeleteIcon.svg-DrqWd7wV.js", "/assets/Select-DC8P3icl.js", "/assets/RadioButton-CcuZQGat.js", "/assets/Checkbox-D4J3cGmY.js", "/assets/Modal-BVfGg16s.js", "/assets/Divider-CX89IqhK.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/CSSTransition-TFnJAlww.js", "/assets/context-FQ3VCDHc.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.translate": { "id": "routes/app.translate", "parentId": "routes/app", "path": "translate", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.translate-BPBB63AQ.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Layout-BVQtIpaO.js", "/assets/Select-DC8P3icl.js", "/assets/Banner-SQgrMKGI.js", "/assets/FormLayout-D2gdGFo8.js", "/assets/Divider-CX89IqhK.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app._index": { "id": "routes/app._index", "parentId": "routes/app", "path": void 0, "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app._index-CH6kBNTq.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Select-DC8P3icl.js", "/assets/Layout-BVQtIpaO.js", "/assets/Divider-CX89IqhK.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "preview-extension": { "id": "preview-extension", "parentId": "root", "path": "extensions", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app._index-CH6kBNTq.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Select-DC8P3icl.js", "/assets/Layout-BVQtIpaO.js", "/assets/Divider-CX89IqhK.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 } }, "url": "/assets/manifest-efa0f9e0.js", "version": "efa0f9e0", "sri": void 0 };
 const assetsBuildDirectory = "build\\client";
 const basename = "/";
 const future = { "unstable_optimizeDeps": false, "unstable_subResourceIntegrity": false, "unstable_trailingSlashAwareDataRequests": false, "unstable_previewServerPrerendering": false, "v8_middleware": false, "v8_splitRouteModules": false, "v8_viteEnvironmentApi": false };
@@ -6794,13 +7507,29 @@ const routes = {
     caseSensitive: void 0,
     module: route0
   },
+  "routes/api.customer.$customerId.birthday": {
+    id: "routes/api.customer.$customerId.birthday",
+    parentId: "root",
+    path: "api/customer/:customerId/birthday",
+    index: void 0,
+    caseSensitive: void 0,
+    module: route1
+  },
+  "routes/api.customer.$customerId.points": {
+    id: "routes/api.customer.$customerId.points",
+    parentId: "root",
+    path: "api/customer/:customerId/points",
+    index: void 0,
+    caseSensitive: void 0,
+    module: route2
+  },
   "routes/webhooks.app.scopes_update": {
     id: "routes/webhooks.app.scopes_update",
     parentId: "root",
     path: "webhooks/app/scopes_update",
     index: void 0,
     caseSensitive: void 0,
-    module: route1
+    module: route3
   },
   "routes/api.activity.$customerId": {
     id: "routes/api.activity.$customerId",
@@ -6808,7 +7537,7 @@ const routes = {
     path: "api/activity/:customerId",
     index: void 0,
     caseSensitive: void 0,
-    module: route2
+    module: route4
   },
   "routes/webhooks.app.uninstalled": {
     id: "routes/webhooks.app.uninstalled",
@@ -6816,7 +7545,7 @@ const routes = {
     path: "webhooks/app/uninstalled",
     index: void 0,
     caseSensitive: void 0,
-    module: route3
+    module: route5
   },
   "routes/api.redeem": {
     id: "routes/api.redeem",
@@ -6824,7 +7553,7 @@ const routes = {
     path: "api/redeem",
     index: void 0,
     caseSensitive: void 0,
-    module: route4
+    module: route6
   },
   "routes/auth.login": {
     id: "routes/auth.login",
@@ -6832,7 +7561,7 @@ const routes = {
     path: "auth/login",
     index: void 0,
     caseSensitive: void 0,
-    module: route5
+    module: route7
   },
   "routes/api.earn": {
     id: "routes/api.earn",
@@ -6840,7 +7569,7 @@ const routes = {
     path: "api/earn",
     index: void 0,
     caseSensitive: void 0,
-    module: route6
+    module: route8
   },
   "routes/auth.$": {
     id: "routes/auth.$",
@@ -6848,7 +7577,7 @@ const routes = {
     path: "auth/*",
     index: void 0,
     caseSensitive: void 0,
-    module: route7
+    module: route9
   },
   "routes/_index": {
     id: "routes/_index",
@@ -6856,7 +7585,7 @@ const routes = {
     path: void 0,
     index: true,
     caseSensitive: void 0,
-    module: route8
+    module: route10
   },
   "routes/app": {
     id: "routes/app",
@@ -6864,7 +7593,7 @@ const routes = {
     path: "app",
     index: void 0,
     caseSensitive: void 0,
-    module: route9
+    module: route11
   },
   "routes/app.customize_storefront": {
     id: "routes/app.customize_storefront",
@@ -6872,7 +7601,7 @@ const routes = {
     path: "customize_storefront",
     index: void 0,
     caseSensitive: void 0,
-    module: route10
+    module: route12
   },
   "routes/app.product_earning": {
     id: "routes/app.product_earning",
@@ -6880,7 +7609,7 @@ const routes = {
     path: "product_earning",
     index: void 0,
     caseSensitive: void 0,
-    module: route11
+    module: route13
   },
   "routes/app.vip_tier._index": {
     id: "routes/app.vip_tier._index",
@@ -6888,7 +7617,7 @@ const routes = {
     path: "vip_tier",
     index: true,
     caseSensitive: void 0,
-    module: route12
+    module: route14
   },
   "routes/app.dedicated_page": {
     id: "routes/app.dedicated_page",
@@ -6896,7 +7625,7 @@ const routes = {
     path: "dedicated_page",
     index: void 0,
     caseSensitive: void 0,
-    module: route13
+    module: route15
   },
   "routes/app.general_style": {
     id: "routes/app.general_style",
@@ -6904,7 +7633,7 @@ const routes = {
     path: "general_style",
     index: void 0,
     caseSensitive: void 0,
-    module: route14
+    module: route16
   },
   "routes/app.cart_loyalty": {
     id: "routes/app.cart_loyalty",
@@ -6912,7 +7641,7 @@ const routes = {
     path: "cart_loyalty",
     index: void 0,
     caseSensitive: void 0,
-    module: route15
+    module: route17
   },
   "routes/app.vip_tier.$id": {
     id: "routes/app.vip_tier.$id",
@@ -6920,7 +7649,7 @@ const routes = {
     path: "vip_tier/:id",
     index: void 0,
     caseSensitive: void 0,
-    module: route16
+    module: route18
   },
   "routes/app.additional": {
     id: "routes/app.additional",
@@ -6928,7 +7657,7 @@ const routes = {
     path: "additional",
     index: void 0,
     caseSensitive: void 0,
-    module: route17
+    module: route19
   },
   "routes/app.customers": {
     id: "routes/app.customers",
@@ -6936,7 +7665,7 @@ const routes = {
     path: "customers",
     index: void 0,
     caseSensitive: void 0,
-    module: route18
+    module: route20
   },
   "routes/app.referrals": {
     id: "routes/app.referrals",
@@ -6944,7 +7673,15 @@ const routes = {
     path: "referrals",
     index: void 0,
     caseSensitive: void 0,
-    module: route19
+    module: route21
+  },
+  "routes/app.translate": {
+    id: "routes/app.translate",
+    parentId: "routes/app",
+    path: "translate",
+    index: void 0,
+    caseSensitive: void 0,
+    module: route22
   },
   "routes/app._index": {
     id: "routes/app._index",
@@ -6952,7 +7689,7 @@ const routes = {
     path: void 0,
     index: true,
     caseSensitive: void 0,
-    module: route21
+    module: route24
   },
   "preview-extension": {
     id: "preview-extension",
@@ -6960,7 +7697,7 @@ const routes = {
     path: "extensions",
     index: void 0,
     caseSensitive: void 0,
-    module: route21
+    module: route24
   }
 };
 const allowedActionOrigins = false;

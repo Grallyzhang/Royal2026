@@ -59,6 +59,11 @@ export type VipBenefit = $Result.DefaultSelection<Prisma.$VipBenefitPayload>
  */
 export type ReferralSetting = $Result.DefaultSelection<Prisma.$ReferralSettingPayload>
 /**
+ * Model Translation
+ * 
+ */
+export type Translation = $Result.DefaultSelection<Prisma.$TranslationPayload>
+/**
  * Model CartLoyalty
  * 
  */
@@ -271,6 +276,16 @@ export class PrismaClient<
     * ```
     */
   get referralSetting(): Prisma.ReferralSettingDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.translation`: Exposes CRUD operations for the **Translation** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more Translations
+    * const translations = await prisma.translation.findMany()
+    * ```
+    */
+  get translation(): Prisma.TranslationDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.cartLoyalty`: Exposes CRUD operations for the **CartLoyalty** model.
@@ -731,6 +746,7 @@ export namespace Prisma {
     VipTier: 'VipTier',
     VipBenefit: 'VipBenefit',
     ReferralSetting: 'ReferralSetting',
+    Translation: 'Translation',
     CartLoyalty: 'CartLoyalty'
   };
 
@@ -750,7 +766,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "session" | "settings" | "program" | "customer" | "pointTransaction" | "programSetting" | "vipTier" | "vipBenefit" | "referralSetting" | "cartLoyalty"
+      modelProps: "session" | "settings" | "program" | "customer" | "pointTransaction" | "programSetting" | "vipTier" | "vipBenefit" | "referralSetting" | "translation" | "cartLoyalty"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1420,6 +1436,80 @@ export namespace Prisma {
           }
         }
       }
+      Translation: {
+        payload: Prisma.$TranslationPayload<ExtArgs>
+        fields: Prisma.TranslationFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.TranslationFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TranslationPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.TranslationFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TranslationPayload>
+          }
+          findFirst: {
+            args: Prisma.TranslationFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TranslationPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.TranslationFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TranslationPayload>
+          }
+          findMany: {
+            args: Prisma.TranslationFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TranslationPayload>[]
+          }
+          create: {
+            args: Prisma.TranslationCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TranslationPayload>
+          }
+          createMany: {
+            args: Prisma.TranslationCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.TranslationCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TranslationPayload>[]
+          }
+          delete: {
+            args: Prisma.TranslationDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TranslationPayload>
+          }
+          update: {
+            args: Prisma.TranslationUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TranslationPayload>
+          }
+          deleteMany: {
+            args: Prisma.TranslationDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.TranslationUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.TranslationUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TranslationPayload>[]
+          }
+          upsert: {
+            args: Prisma.TranslationUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TranslationPayload>
+          }
+          aggregate: {
+            args: Prisma.TranslationAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateTranslation>
+          }
+          groupBy: {
+            args: Prisma.TranslationGroupByArgs<ExtArgs>
+            result: $Utils.Optional<TranslationGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.TranslationCountArgs<ExtArgs>
+            result: $Utils.Optional<TranslationCountAggregateOutputType> | number
+          }
+        }
+      }
       CartLoyalty: {
         payload: Prisma.$CartLoyaltyPayload<ExtArgs>
         fields: Prisma.CartLoyaltyFieldRefs
@@ -1599,6 +1689,7 @@ export namespace Prisma {
     vipTier?: VipTierOmit
     vipBenefit?: VipBenefitOmit
     referralSetting?: ReferralSettingOmit
+    translation?: TranslationOmit
     cartLoyalty?: CartLoyaltyOmit
   }
 
@@ -5095,6 +5186,7 @@ export namespace Prisma {
     updatedAt: Date | null
     ordersCount: number | null
     totalSpent: Decimal | null
+    birthday: string | null
   }
 
   export type CustomerMaxAggregateOutputType = {
@@ -5110,6 +5202,7 @@ export namespace Prisma {
     updatedAt: Date | null
     ordersCount: number | null
     totalSpent: Decimal | null
+    birthday: string | null
   }
 
   export type CustomerCountAggregateOutputType = {
@@ -5125,6 +5218,7 @@ export namespace Prisma {
     updatedAt: number
     ordersCount: number
     totalSpent: number
+    birthday: number
     _all: number
   }
 
@@ -5156,6 +5250,7 @@ export namespace Prisma {
     updatedAt?: true
     ordersCount?: true
     totalSpent?: true
+    birthday?: true
   }
 
   export type CustomerMaxAggregateInputType = {
@@ -5171,6 +5266,7 @@ export namespace Prisma {
     updatedAt?: true
     ordersCount?: true
     totalSpent?: true
+    birthday?: true
   }
 
   export type CustomerCountAggregateInputType = {
@@ -5186,6 +5282,7 @@ export namespace Prisma {
     updatedAt?: true
     ordersCount?: true
     totalSpent?: true
+    birthday?: true
     _all?: true
   }
 
@@ -5288,6 +5385,7 @@ export namespace Prisma {
     updatedAt: Date
     ordersCount: number
     totalSpent: Decimal
+    birthday: string | null
     _count: CustomerCountAggregateOutputType | null
     _avg: CustomerAvgAggregateOutputType | null
     _sum: CustomerSumAggregateOutputType | null
@@ -5322,6 +5420,7 @@ export namespace Prisma {
     updatedAt?: boolean
     ordersCount?: boolean
     totalSpent?: boolean
+    birthday?: boolean
     transactions?: boolean | Customer$transactionsArgs<ExtArgs>
     _count?: boolean | CustomerCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["customer"]>
@@ -5339,6 +5438,7 @@ export namespace Prisma {
     updatedAt?: boolean
     ordersCount?: boolean
     totalSpent?: boolean
+    birthday?: boolean
   }, ExtArgs["result"]["customer"]>
 
   export type CustomerSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -5354,6 +5454,7 @@ export namespace Prisma {
     updatedAt?: boolean
     ordersCount?: boolean
     totalSpent?: boolean
+    birthday?: boolean
   }, ExtArgs["result"]["customer"]>
 
   export type CustomerSelectScalar = {
@@ -5369,9 +5470,10 @@ export namespace Prisma {
     updatedAt?: boolean
     ordersCount?: boolean
     totalSpent?: boolean
+    birthday?: boolean
   }
 
-  export type CustomerOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "firstName" | "lastName" | "email" | "shop" | "points" | "lifetimePoints" | "tier" | "joinedAt" | "updatedAt" | "ordersCount" | "totalSpent", ExtArgs["result"]["customer"]>
+  export type CustomerOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "firstName" | "lastName" | "email" | "shop" | "points" | "lifetimePoints" | "tier" | "joinedAt" | "updatedAt" | "ordersCount" | "totalSpent" | "birthday", ExtArgs["result"]["customer"]>
   export type CustomerInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     transactions?: boolean | Customer$transactionsArgs<ExtArgs>
     _count?: boolean | CustomerCountOutputTypeDefaultArgs<ExtArgs>
@@ -5397,6 +5499,7 @@ export namespace Prisma {
       updatedAt: Date
       ordersCount: number
       totalSpent: Prisma.Decimal
+      birthday: string | null
     }, ExtArgs["result"]["customer"]>
     composites: {}
   }
@@ -5833,6 +5936,7 @@ export namespace Prisma {
     readonly updatedAt: FieldRef<"Customer", 'DateTime'>
     readonly ordersCount: FieldRef<"Customer", 'Int'>
     readonly totalSpent: FieldRef<"Customer", 'Decimal'>
+    readonly birthday: FieldRef<"Customer", 'String'>
   }
     
 
@@ -11914,6 +12018,1059 @@ export namespace Prisma {
 
 
   /**
+   * Model Translation
+   */
+
+  export type AggregateTranslation = {
+    _count: TranslationCountAggregateOutputType | null
+    _avg: TranslationAvgAggregateOutputType | null
+    _sum: TranslationSumAggregateOutputType | null
+    _min: TranslationMinAggregateOutputType | null
+    _max: TranslationMaxAggregateOutputType | null
+  }
+
+  export type TranslationAvgAggregateOutputType = {
+    id: number | null
+  }
+
+  export type TranslationSumAggregateOutputType = {
+    id: number | null
+  }
+
+  export type TranslationMinAggregateOutputType = {
+    id: number | null
+    shop: string | null
+    locale: string | null
+    key: string | null
+    value: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type TranslationMaxAggregateOutputType = {
+    id: number | null
+    shop: string | null
+    locale: string | null
+    key: string | null
+    value: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type TranslationCountAggregateOutputType = {
+    id: number
+    shop: number
+    locale: number
+    key: number
+    value: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type TranslationAvgAggregateInputType = {
+    id?: true
+  }
+
+  export type TranslationSumAggregateInputType = {
+    id?: true
+  }
+
+  export type TranslationMinAggregateInputType = {
+    id?: true
+    shop?: true
+    locale?: true
+    key?: true
+    value?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type TranslationMaxAggregateInputType = {
+    id?: true
+    shop?: true
+    locale?: true
+    key?: true
+    value?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type TranslationCountAggregateInputType = {
+    id?: true
+    shop?: true
+    locale?: true
+    key?: true
+    value?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type TranslationAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Translation to aggregate.
+     */
+    where?: TranslationWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Translations to fetch.
+     */
+    orderBy?: TranslationOrderByWithRelationInput | TranslationOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: TranslationWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Translations from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Translations.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned Translations
+    **/
+    _count?: true | TranslationCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: TranslationAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: TranslationSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: TranslationMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: TranslationMaxAggregateInputType
+  }
+
+  export type GetTranslationAggregateType<T extends TranslationAggregateArgs> = {
+        [P in keyof T & keyof AggregateTranslation]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateTranslation[P]>
+      : GetScalarType<T[P], AggregateTranslation[P]>
+  }
+
+
+
+
+  export type TranslationGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: TranslationWhereInput
+    orderBy?: TranslationOrderByWithAggregationInput | TranslationOrderByWithAggregationInput[]
+    by: TranslationScalarFieldEnum[] | TranslationScalarFieldEnum
+    having?: TranslationScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: TranslationCountAggregateInputType | true
+    _avg?: TranslationAvgAggregateInputType
+    _sum?: TranslationSumAggregateInputType
+    _min?: TranslationMinAggregateInputType
+    _max?: TranslationMaxAggregateInputType
+  }
+
+  export type TranslationGroupByOutputType = {
+    id: number
+    shop: string
+    locale: string
+    key: string
+    value: string
+    createdAt: Date
+    updatedAt: Date
+    _count: TranslationCountAggregateOutputType | null
+    _avg: TranslationAvgAggregateOutputType | null
+    _sum: TranslationSumAggregateOutputType | null
+    _min: TranslationMinAggregateOutputType | null
+    _max: TranslationMaxAggregateOutputType | null
+  }
+
+  type GetTranslationGroupByPayload<T extends TranslationGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<TranslationGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof TranslationGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], TranslationGroupByOutputType[P]>
+            : GetScalarType<T[P], TranslationGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type TranslationSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    shop?: boolean
+    locale?: boolean
+    key?: boolean
+    value?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["translation"]>
+
+  export type TranslationSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    shop?: boolean
+    locale?: boolean
+    key?: boolean
+    value?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["translation"]>
+
+  export type TranslationSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    shop?: boolean
+    locale?: boolean
+    key?: boolean
+    value?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["translation"]>
+
+  export type TranslationSelectScalar = {
+    id?: boolean
+    shop?: boolean
+    locale?: boolean
+    key?: boolean
+    value?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type TranslationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "shop" | "locale" | "key" | "value" | "createdAt" | "updatedAt", ExtArgs["result"]["translation"]>
+
+  export type $TranslationPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "Translation"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      id: number
+      shop: string
+      locale: string
+      key: string
+      value: string
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["translation"]>
+    composites: {}
+  }
+
+  type TranslationGetPayload<S extends boolean | null | undefined | TranslationDefaultArgs> = $Result.GetResult<Prisma.$TranslationPayload, S>
+
+  type TranslationCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<TranslationFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: TranslationCountAggregateInputType | true
+    }
+
+  export interface TranslationDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['Translation'], meta: { name: 'Translation' } }
+    /**
+     * Find zero or one Translation that matches the filter.
+     * @param {TranslationFindUniqueArgs} args - Arguments to find a Translation
+     * @example
+     * // Get one Translation
+     * const translation = await prisma.translation.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends TranslationFindUniqueArgs>(args: SelectSubset<T, TranslationFindUniqueArgs<ExtArgs>>): Prisma__TranslationClient<$Result.GetResult<Prisma.$TranslationPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one Translation that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {TranslationFindUniqueOrThrowArgs} args - Arguments to find a Translation
+     * @example
+     * // Get one Translation
+     * const translation = await prisma.translation.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends TranslationFindUniqueOrThrowArgs>(args: SelectSubset<T, TranslationFindUniqueOrThrowArgs<ExtArgs>>): Prisma__TranslationClient<$Result.GetResult<Prisma.$TranslationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Translation that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TranslationFindFirstArgs} args - Arguments to find a Translation
+     * @example
+     * // Get one Translation
+     * const translation = await prisma.translation.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends TranslationFindFirstArgs>(args?: SelectSubset<T, TranslationFindFirstArgs<ExtArgs>>): Prisma__TranslationClient<$Result.GetResult<Prisma.$TranslationPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Translation that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TranslationFindFirstOrThrowArgs} args - Arguments to find a Translation
+     * @example
+     * // Get one Translation
+     * const translation = await prisma.translation.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends TranslationFindFirstOrThrowArgs>(args?: SelectSubset<T, TranslationFindFirstOrThrowArgs<ExtArgs>>): Prisma__TranslationClient<$Result.GetResult<Prisma.$TranslationPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more Translations that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TranslationFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all Translations
+     * const translations = await prisma.translation.findMany()
+     * 
+     * // Get first 10 Translations
+     * const translations = await prisma.translation.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const translationWithIdOnly = await prisma.translation.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends TranslationFindManyArgs>(args?: SelectSubset<T, TranslationFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TranslationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a Translation.
+     * @param {TranslationCreateArgs} args - Arguments to create a Translation.
+     * @example
+     * // Create one Translation
+     * const Translation = await prisma.translation.create({
+     *   data: {
+     *     // ... data to create a Translation
+     *   }
+     * })
+     * 
+     */
+    create<T extends TranslationCreateArgs>(args: SelectSubset<T, TranslationCreateArgs<ExtArgs>>): Prisma__TranslationClient<$Result.GetResult<Prisma.$TranslationPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many Translations.
+     * @param {TranslationCreateManyArgs} args - Arguments to create many Translations.
+     * @example
+     * // Create many Translations
+     * const translation = await prisma.translation.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends TranslationCreateManyArgs>(args?: SelectSubset<T, TranslationCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many Translations and returns the data saved in the database.
+     * @param {TranslationCreateManyAndReturnArgs} args - Arguments to create many Translations.
+     * @example
+     * // Create many Translations
+     * const translation = await prisma.translation.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many Translations and only return the `id`
+     * const translationWithIdOnly = await prisma.translation.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends TranslationCreateManyAndReturnArgs>(args?: SelectSubset<T, TranslationCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TranslationPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a Translation.
+     * @param {TranslationDeleteArgs} args - Arguments to delete one Translation.
+     * @example
+     * // Delete one Translation
+     * const Translation = await prisma.translation.delete({
+     *   where: {
+     *     // ... filter to delete one Translation
+     *   }
+     * })
+     * 
+     */
+    delete<T extends TranslationDeleteArgs>(args: SelectSubset<T, TranslationDeleteArgs<ExtArgs>>): Prisma__TranslationClient<$Result.GetResult<Prisma.$TranslationPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one Translation.
+     * @param {TranslationUpdateArgs} args - Arguments to update one Translation.
+     * @example
+     * // Update one Translation
+     * const translation = await prisma.translation.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends TranslationUpdateArgs>(args: SelectSubset<T, TranslationUpdateArgs<ExtArgs>>): Prisma__TranslationClient<$Result.GetResult<Prisma.$TranslationPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more Translations.
+     * @param {TranslationDeleteManyArgs} args - Arguments to filter Translations to delete.
+     * @example
+     * // Delete a few Translations
+     * const { count } = await prisma.translation.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends TranslationDeleteManyArgs>(args?: SelectSubset<T, TranslationDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Translations.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TranslationUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many Translations
+     * const translation = await prisma.translation.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends TranslationUpdateManyArgs>(args: SelectSubset<T, TranslationUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Translations and returns the data updated in the database.
+     * @param {TranslationUpdateManyAndReturnArgs} args - Arguments to update many Translations.
+     * @example
+     * // Update many Translations
+     * const translation = await prisma.translation.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more Translations and only return the `id`
+     * const translationWithIdOnly = await prisma.translation.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends TranslationUpdateManyAndReturnArgs>(args: SelectSubset<T, TranslationUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TranslationPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one Translation.
+     * @param {TranslationUpsertArgs} args - Arguments to update or create a Translation.
+     * @example
+     * // Update or create a Translation
+     * const translation = await prisma.translation.upsert({
+     *   create: {
+     *     // ... data to create a Translation
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the Translation we want to update
+     *   }
+     * })
+     */
+    upsert<T extends TranslationUpsertArgs>(args: SelectSubset<T, TranslationUpsertArgs<ExtArgs>>): Prisma__TranslationClient<$Result.GetResult<Prisma.$TranslationPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of Translations.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TranslationCountArgs} args - Arguments to filter Translations to count.
+     * @example
+     * // Count the number of Translations
+     * const count = await prisma.translation.count({
+     *   where: {
+     *     // ... the filter for the Translations we want to count
+     *   }
+     * })
+    **/
+    count<T extends TranslationCountArgs>(
+      args?: Subset<T, TranslationCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], TranslationCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a Translation.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TranslationAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends TranslationAggregateArgs>(args: Subset<T, TranslationAggregateArgs>): Prisma.PrismaPromise<GetTranslationAggregateType<T>>
+
+    /**
+     * Group by Translation.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TranslationGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends TranslationGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: TranslationGroupByArgs['orderBy'] }
+        : { orderBy?: TranslationGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, TranslationGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetTranslationGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the Translation model
+   */
+  readonly fields: TranslationFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for Translation.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__TranslationClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the Translation model
+   */
+  interface TranslationFieldRefs {
+    readonly id: FieldRef<"Translation", 'Int'>
+    readonly shop: FieldRef<"Translation", 'String'>
+    readonly locale: FieldRef<"Translation", 'String'>
+    readonly key: FieldRef<"Translation", 'String'>
+    readonly value: FieldRef<"Translation", 'String'>
+    readonly createdAt: FieldRef<"Translation", 'DateTime'>
+    readonly updatedAt: FieldRef<"Translation", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * Translation findUnique
+   */
+  export type TranslationFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Translation
+     */
+    select?: TranslationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Translation
+     */
+    omit?: TranslationOmit<ExtArgs> | null
+    /**
+     * Filter, which Translation to fetch.
+     */
+    where: TranslationWhereUniqueInput
+  }
+
+  /**
+   * Translation findUniqueOrThrow
+   */
+  export type TranslationFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Translation
+     */
+    select?: TranslationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Translation
+     */
+    omit?: TranslationOmit<ExtArgs> | null
+    /**
+     * Filter, which Translation to fetch.
+     */
+    where: TranslationWhereUniqueInput
+  }
+
+  /**
+   * Translation findFirst
+   */
+  export type TranslationFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Translation
+     */
+    select?: TranslationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Translation
+     */
+    omit?: TranslationOmit<ExtArgs> | null
+    /**
+     * Filter, which Translation to fetch.
+     */
+    where?: TranslationWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Translations to fetch.
+     */
+    orderBy?: TranslationOrderByWithRelationInput | TranslationOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Translations.
+     */
+    cursor?: TranslationWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Translations from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Translations.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Translations.
+     */
+    distinct?: TranslationScalarFieldEnum | TranslationScalarFieldEnum[]
+  }
+
+  /**
+   * Translation findFirstOrThrow
+   */
+  export type TranslationFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Translation
+     */
+    select?: TranslationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Translation
+     */
+    omit?: TranslationOmit<ExtArgs> | null
+    /**
+     * Filter, which Translation to fetch.
+     */
+    where?: TranslationWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Translations to fetch.
+     */
+    orderBy?: TranslationOrderByWithRelationInput | TranslationOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Translations.
+     */
+    cursor?: TranslationWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Translations from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Translations.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Translations.
+     */
+    distinct?: TranslationScalarFieldEnum | TranslationScalarFieldEnum[]
+  }
+
+  /**
+   * Translation findMany
+   */
+  export type TranslationFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Translation
+     */
+    select?: TranslationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Translation
+     */
+    omit?: TranslationOmit<ExtArgs> | null
+    /**
+     * Filter, which Translations to fetch.
+     */
+    where?: TranslationWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Translations to fetch.
+     */
+    orderBy?: TranslationOrderByWithRelationInput | TranslationOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing Translations.
+     */
+    cursor?: TranslationWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Translations from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Translations.
+     */
+    skip?: number
+    distinct?: TranslationScalarFieldEnum | TranslationScalarFieldEnum[]
+  }
+
+  /**
+   * Translation create
+   */
+  export type TranslationCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Translation
+     */
+    select?: TranslationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Translation
+     */
+    omit?: TranslationOmit<ExtArgs> | null
+    /**
+     * The data needed to create a Translation.
+     */
+    data: XOR<TranslationCreateInput, TranslationUncheckedCreateInput>
+  }
+
+  /**
+   * Translation createMany
+   */
+  export type TranslationCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many Translations.
+     */
+    data: TranslationCreateManyInput | TranslationCreateManyInput[]
+  }
+
+  /**
+   * Translation createManyAndReturn
+   */
+  export type TranslationCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Translation
+     */
+    select?: TranslationSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the Translation
+     */
+    omit?: TranslationOmit<ExtArgs> | null
+    /**
+     * The data used to create many Translations.
+     */
+    data: TranslationCreateManyInput | TranslationCreateManyInput[]
+  }
+
+  /**
+   * Translation update
+   */
+  export type TranslationUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Translation
+     */
+    select?: TranslationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Translation
+     */
+    omit?: TranslationOmit<ExtArgs> | null
+    /**
+     * The data needed to update a Translation.
+     */
+    data: XOR<TranslationUpdateInput, TranslationUncheckedUpdateInput>
+    /**
+     * Choose, which Translation to update.
+     */
+    where: TranslationWhereUniqueInput
+  }
+
+  /**
+   * Translation updateMany
+   */
+  export type TranslationUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update Translations.
+     */
+    data: XOR<TranslationUpdateManyMutationInput, TranslationUncheckedUpdateManyInput>
+    /**
+     * Filter which Translations to update
+     */
+    where?: TranslationWhereInput
+    /**
+     * Limit how many Translations to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * Translation updateManyAndReturn
+   */
+  export type TranslationUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Translation
+     */
+    select?: TranslationSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the Translation
+     */
+    omit?: TranslationOmit<ExtArgs> | null
+    /**
+     * The data used to update Translations.
+     */
+    data: XOR<TranslationUpdateManyMutationInput, TranslationUncheckedUpdateManyInput>
+    /**
+     * Filter which Translations to update
+     */
+    where?: TranslationWhereInput
+    /**
+     * Limit how many Translations to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * Translation upsert
+   */
+  export type TranslationUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Translation
+     */
+    select?: TranslationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Translation
+     */
+    omit?: TranslationOmit<ExtArgs> | null
+    /**
+     * The filter to search for the Translation to update in case it exists.
+     */
+    where: TranslationWhereUniqueInput
+    /**
+     * In case the Translation found by the `where` argument doesn't exist, create a new Translation with this data.
+     */
+    create: XOR<TranslationCreateInput, TranslationUncheckedCreateInput>
+    /**
+     * In case the Translation was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<TranslationUpdateInput, TranslationUncheckedUpdateInput>
+  }
+
+  /**
+   * Translation delete
+   */
+  export type TranslationDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Translation
+     */
+    select?: TranslationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Translation
+     */
+    omit?: TranslationOmit<ExtArgs> | null
+    /**
+     * Filter which Translation to delete.
+     */
+    where: TranslationWhereUniqueInput
+  }
+
+  /**
+   * Translation deleteMany
+   */
+  export type TranslationDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Translations to delete
+     */
+    where?: TranslationWhereInput
+    /**
+     * Limit how many Translations to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * Translation without action
+   */
+  export type TranslationDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Translation
+     */
+    select?: TranslationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Translation
+     */
+    omit?: TranslationOmit<ExtArgs> | null
+  }
+
+
+  /**
    * Model CartLoyalty
    */
 
@@ -13324,7 +14481,8 @@ export namespace Prisma {
     joinedAt: 'joinedAt',
     updatedAt: 'updatedAt',
     ordersCount: 'ordersCount',
-    totalSpent: 'totalSpent'
+    totalSpent: 'totalSpent',
+    birthday: 'birthday'
   };
 
   export type CustomerScalarFieldEnum = (typeof CustomerScalarFieldEnum)[keyof typeof CustomerScalarFieldEnum]
@@ -13409,6 +14567,19 @@ export namespace Prisma {
   };
 
   export type ReferralSettingScalarFieldEnum = (typeof ReferralSettingScalarFieldEnum)[keyof typeof ReferralSettingScalarFieldEnum]
+
+
+  export const TranslationScalarFieldEnum: {
+    id: 'id',
+    shop: 'shop',
+    locale: 'locale',
+    key: 'key',
+    value: 'value',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type TranslationScalarFieldEnum = (typeof TranslationScalarFieldEnum)[keyof typeof TranslationScalarFieldEnum]
 
 
   export const CartLoyaltyScalarFieldEnum: {
@@ -13786,6 +14957,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"Customer"> | Date | string
     ordersCount?: IntFilter<"Customer"> | number
     totalSpent?: DecimalFilter<"Customer"> | Decimal | DecimalJsLike | number | string
+    birthday?: StringNullableFilter<"Customer"> | string | null
     transactions?: PointTransactionListRelationFilter
   }
 
@@ -13802,6 +14974,7 @@ export namespace Prisma {
     updatedAt?: SortOrder
     ordersCount?: SortOrder
     totalSpent?: SortOrder
+    birthday?: SortOrderInput | SortOrder
     transactions?: PointTransactionOrderByRelationAggregateInput
   }
 
@@ -13821,6 +14994,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"Customer"> | Date | string
     ordersCount?: IntFilter<"Customer"> | number
     totalSpent?: DecimalFilter<"Customer"> | Decimal | DecimalJsLike | number | string
+    birthday?: StringNullableFilter<"Customer"> | string | null
     transactions?: PointTransactionListRelationFilter
   }, "id">
 
@@ -13837,6 +15011,7 @@ export namespace Prisma {
     updatedAt?: SortOrder
     ordersCount?: SortOrder
     totalSpent?: SortOrder
+    birthday?: SortOrderInput | SortOrder
     _count?: CustomerCountOrderByAggregateInput
     _avg?: CustomerAvgOrderByAggregateInput
     _max?: CustomerMaxOrderByAggregateInput
@@ -13860,6 +15035,7 @@ export namespace Prisma {
     updatedAt?: DateTimeWithAggregatesFilter<"Customer"> | Date | string
     ordersCount?: IntWithAggregatesFilter<"Customer"> | number
     totalSpent?: DecimalWithAggregatesFilter<"Customer"> | Decimal | DecimalJsLike | number | string
+    birthday?: StringNullableWithAggregatesFilter<"Customer"> | string | null
   }
 
   export type PointTransactionWhereInput = {
@@ -14268,6 +15444,71 @@ export namespace Prisma {
     shareMessage?: StringNullableWithAggregatesFilter<"ReferralSetting"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"ReferralSetting"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"ReferralSetting"> | Date | string
+  }
+
+  export type TranslationWhereInput = {
+    AND?: TranslationWhereInput | TranslationWhereInput[]
+    OR?: TranslationWhereInput[]
+    NOT?: TranslationWhereInput | TranslationWhereInput[]
+    id?: IntFilter<"Translation"> | number
+    shop?: StringFilter<"Translation"> | string
+    locale?: StringFilter<"Translation"> | string
+    key?: StringFilter<"Translation"> | string
+    value?: StringFilter<"Translation"> | string
+    createdAt?: DateTimeFilter<"Translation"> | Date | string
+    updatedAt?: DateTimeFilter<"Translation"> | Date | string
+  }
+
+  export type TranslationOrderByWithRelationInput = {
+    id?: SortOrder
+    shop?: SortOrder
+    locale?: SortOrder
+    key?: SortOrder
+    value?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type TranslationWhereUniqueInput = Prisma.AtLeast<{
+    id?: number
+    shop_locale_key?: TranslationShopLocaleKeyCompoundUniqueInput
+    AND?: TranslationWhereInput | TranslationWhereInput[]
+    OR?: TranslationWhereInput[]
+    NOT?: TranslationWhereInput | TranslationWhereInput[]
+    shop?: StringFilter<"Translation"> | string
+    locale?: StringFilter<"Translation"> | string
+    key?: StringFilter<"Translation"> | string
+    value?: StringFilter<"Translation"> | string
+    createdAt?: DateTimeFilter<"Translation"> | Date | string
+    updatedAt?: DateTimeFilter<"Translation"> | Date | string
+  }, "id" | "shop_locale_key">
+
+  export type TranslationOrderByWithAggregationInput = {
+    id?: SortOrder
+    shop?: SortOrder
+    locale?: SortOrder
+    key?: SortOrder
+    value?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: TranslationCountOrderByAggregateInput
+    _avg?: TranslationAvgOrderByAggregateInput
+    _max?: TranslationMaxOrderByAggregateInput
+    _min?: TranslationMinOrderByAggregateInput
+    _sum?: TranslationSumOrderByAggregateInput
+  }
+
+  export type TranslationScalarWhereWithAggregatesInput = {
+    AND?: TranslationScalarWhereWithAggregatesInput | TranslationScalarWhereWithAggregatesInput[]
+    OR?: TranslationScalarWhereWithAggregatesInput[]
+    NOT?: TranslationScalarWhereWithAggregatesInput | TranslationScalarWhereWithAggregatesInput[]
+    id?: IntWithAggregatesFilter<"Translation"> | number
+    shop?: StringWithAggregatesFilter<"Translation"> | string
+    locale?: StringWithAggregatesFilter<"Translation"> | string
+    key?: StringWithAggregatesFilter<"Translation"> | string
+    value?: StringWithAggregatesFilter<"Translation"> | string
+    createdAt?: DateTimeWithAggregatesFilter<"Translation"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"Translation"> | Date | string
   }
 
   export type CartLoyaltyWhereInput = {
@@ -14735,6 +15976,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     ordersCount?: number
     totalSpent?: Decimal | DecimalJsLike | number | string
+    birthday?: string | null
     transactions?: PointTransactionCreateNestedManyWithoutCustomerInput
   }
 
@@ -14751,6 +15993,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     ordersCount?: number
     totalSpent?: Decimal | DecimalJsLike | number | string
+    birthday?: string | null
     transactions?: PointTransactionUncheckedCreateNestedManyWithoutCustomerInput
   }
 
@@ -14767,6 +16010,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     ordersCount?: IntFieldUpdateOperationsInput | number
     totalSpent?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    birthday?: NullableStringFieldUpdateOperationsInput | string | null
     transactions?: PointTransactionUpdateManyWithoutCustomerNestedInput
   }
 
@@ -14783,6 +16027,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     ordersCount?: IntFieldUpdateOperationsInput | number
     totalSpent?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    birthday?: NullableStringFieldUpdateOperationsInput | string | null
     transactions?: PointTransactionUncheckedUpdateManyWithoutCustomerNestedInput
   }
 
@@ -14799,6 +16044,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     ordersCount?: number
     totalSpent?: Decimal | DecimalJsLike | number | string
+    birthday?: string | null
   }
 
   export type CustomerUpdateManyMutationInput = {
@@ -14814,6 +16060,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     ordersCount?: IntFieldUpdateOperationsInput | number
     totalSpent?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    birthday?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type CustomerUncheckedUpdateManyInput = {
@@ -14829,6 +16076,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     ordersCount?: IntFieldUpdateOperationsInput | number
     totalSpent?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    birthday?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type PointTransactionCreateInput = {
@@ -15282,6 +16530,73 @@ export namespace Prisma {
     shareEmail?: BoolFieldUpdateOperationsInput | boolean
     emailSubject?: NullableStringFieldUpdateOperationsInput | string | null
     shareMessage?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type TranslationCreateInput = {
+    shop: string
+    locale: string
+    key: string
+    value: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type TranslationUncheckedCreateInput = {
+    id?: number
+    shop: string
+    locale: string
+    key: string
+    value: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type TranslationUpdateInput = {
+    shop?: StringFieldUpdateOperationsInput | string
+    locale?: StringFieldUpdateOperationsInput | string
+    key?: StringFieldUpdateOperationsInput | string
+    value?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type TranslationUncheckedUpdateInput = {
+    id?: IntFieldUpdateOperationsInput | number
+    shop?: StringFieldUpdateOperationsInput | string
+    locale?: StringFieldUpdateOperationsInput | string
+    key?: StringFieldUpdateOperationsInput | string
+    value?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type TranslationCreateManyInput = {
+    id?: number
+    shop: string
+    locale: string
+    key: string
+    value: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type TranslationUpdateManyMutationInput = {
+    shop?: StringFieldUpdateOperationsInput | string
+    locale?: StringFieldUpdateOperationsInput | string
+    key?: StringFieldUpdateOperationsInput | string
+    value?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type TranslationUncheckedUpdateManyInput = {
+    id?: IntFieldUpdateOperationsInput | number
+    shop?: StringFieldUpdateOperationsInput | string
+    locale?: StringFieldUpdateOperationsInput | string
+    key?: StringFieldUpdateOperationsInput | string
+    value?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -15882,6 +17197,7 @@ export namespace Prisma {
     updatedAt?: SortOrder
     ordersCount?: SortOrder
     totalSpent?: SortOrder
+    birthday?: SortOrder
   }
 
   export type CustomerAvgOrderByAggregateInput = {
@@ -15904,6 +17220,7 @@ export namespace Prisma {
     updatedAt?: SortOrder
     ordersCount?: SortOrder
     totalSpent?: SortOrder
+    birthday?: SortOrder
   }
 
   export type CustomerMinOrderByAggregateInput = {
@@ -15919,6 +17236,7 @@ export namespace Prisma {
     updatedAt?: SortOrder
     ordersCount?: SortOrder
     totalSpent?: SortOrder
+    birthday?: SortOrder
   }
 
   export type CustomerSumOrderByAggregateInput = {
@@ -16229,6 +17547,50 @@ export namespace Prisma {
   }
 
   export type ReferralSettingSumOrderByAggregateInput = {
+    id?: SortOrder
+  }
+
+  export type TranslationShopLocaleKeyCompoundUniqueInput = {
+    shop: string
+    locale: string
+    key: string
+  }
+
+  export type TranslationCountOrderByAggregateInput = {
+    id?: SortOrder
+    shop?: SortOrder
+    locale?: SortOrder
+    key?: SortOrder
+    value?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type TranslationAvgOrderByAggregateInput = {
+    id?: SortOrder
+  }
+
+  export type TranslationMaxOrderByAggregateInput = {
+    id?: SortOrder
+    shop?: SortOrder
+    locale?: SortOrder
+    key?: SortOrder
+    value?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type TranslationMinOrderByAggregateInput = {
+    id?: SortOrder
+    shop?: SortOrder
+    locale?: SortOrder
+    key?: SortOrder
+    value?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type TranslationSumOrderByAggregateInput = {
     id?: SortOrder
   }
 
@@ -16849,6 +18211,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     ordersCount?: number
     totalSpent?: Decimal | DecimalJsLike | number | string
+    birthday?: string | null
   }
 
   export type CustomerUncheckedCreateWithoutTransactionsInput = {
@@ -16864,6 +18227,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     ordersCount?: number
     totalSpent?: Decimal | DecimalJsLike | number | string
+    birthday?: string | null
   }
 
   export type CustomerCreateOrConnectWithoutTransactionsInput = {
@@ -16895,6 +18259,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     ordersCount?: IntFieldUpdateOperationsInput | number
     totalSpent?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    birthday?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type CustomerUncheckedUpdateWithoutTransactionsInput = {
@@ -16910,6 +18275,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     ordersCount?: IntFieldUpdateOperationsInput | number
     totalSpent?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    birthday?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type VipBenefitCreateWithoutTierInput = {

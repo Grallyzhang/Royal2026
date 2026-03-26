@@ -24,8 +24,16 @@
     {% endif %}
 
     <div class="ll-content">
-      <div class="ll-text" data-ll-text>
-        {{ block.settings.earn_message | default: 'You have points' }}
+      <div class="ll-text" data-ll-text data-raw-msg="{{ block.settings.earn_message | default: 'You have {points} points' }}">
+        {% if customer %}
+          {% assign customer_points = customer.metafields["$app"].loyalty_points.value | default: 0 | plus: 0 %}
+          {% assign placeholder = "{points}" %}
+          {% assign default_msg = "You have " | append: placeholder | append: " points" %}
+          {% assign earn_msg = block.settings.earn_message | default: default_msg %}
+          {{ earn_msg | replace: placeholder, customer_points }}
+        {% else %}
+          Login to see your points
+        {% endif %}
       </div>
       <button class="ll-btn" type="button">{{ block.settings.redeem_cta | default: 'Rewards' }}</button>
     </div>
@@ -36,6 +44,11 @@
   {% endif %}
 </div>
 
+<script>
+  {% if customer %}
+  window.loyaltyCustomerId = "{{ customer.id }}";
+  {% endif %}
+</script>
 <script src="{{ 'loyalty-cart-widget.js' | asset_url }}" defer></script>
 
 {% schema %}

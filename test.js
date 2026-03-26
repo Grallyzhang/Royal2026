@@ -1,2 +1,1 @@
-import * as ex from '@shopify/ui-extensions/customer-account';
-console.log(Object.keys(ex));
+const fs = require('fs'); const { PrismaClient } = require('@prisma/client'); const prisma = new PrismaClient(); prisma.vipTier.findMany().then(tiers => { fs.writeFileSync('tiers.json', JSON.stringify(tiers)); console.log(JSON.stringify(tiers)); process.exit(0); });

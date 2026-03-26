@@ -2,7 +2,7 @@
 
 client_id = "1208e2f2fee8998629b5c0806ac9acb5"
 name = "Royal2026-dev"
-application_url = "https://frqq.zeabur.app/"
+application_url = "https://royal2026.zeabur.app/"
 embedded = true
 
 [build]
@@ -22,7 +22,7 @@ api_version = "2026-04"
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "write_products,read_customers,read_orders"
+scopes = "write_products,read_customers,read_orders,read_locales"
 
 [auth]
-redirect_urls = [ "https://frqq.zeabur.app/api/auth" ]
+redirect_urls = [ "https://royal2026.zeabur.app/api/auth" ]

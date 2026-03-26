@@ -10,6 +10,7 @@ import prisma from "./db.server";
 const scopes = process.env.SCOPES?.split(",") || [];
 if (!scopes.includes("read_customers")) scopes.push("read_customers");
 if (!scopes.includes("read_orders")) scopes.push("read_orders");
+if (!scopes.includes("read_locales")) scopes.push("read_locales");
 
 const shopify = shopifyApp({
   apiKey: process.env.SHOPIFY_API_KEY,

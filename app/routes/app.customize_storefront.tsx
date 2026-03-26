@@ -11,20 +11,41 @@ import {
   Box,
   Badge,
   Grid,
+  Modal,
 } from "@shopify/polaris";
 import { InfoIcon } from "@shopify/polaris-icons";
-import { useNavigate, useLoaderData } from "react-router";
-import type { LoaderFunctionArgs } from "react-router";
+import { useNavigate, useLoaderData, useSubmit, useActionData } from "react-router";
+import { useEffect, useState } from "react";
+import type { LoaderFunctionArgs, ActionFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
 import prisma from "../db.server";
+
+export const action = async ({ request }: ActionFunctionArgs) => {
+  const { session } = await authenticate.admin(request);
+  const shop = session.shop;
+  const formData = await request.formData();
+  const actionType = formData.get("action");
+
+  if (actionType === "setAppEmbed") {
+    await prisma.settings.upsert({
+      where: { shop },
+      update: { appEmbed: true },
+      create: { shop, appEmbed: true },
+    });
+    return { success: true };
+  }
+  return null;
+};
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
   const shop = session.shop;
+
   let settings = await prisma.settings.findUnique({ where: { shop } });
   if (!settings) {
-    settings = await prisma.settings.create({ data: { shop } });
+    settings = await prisma.settings.create({ data: { shop, appEmbed: false } });
   }
+
   return { settings };
 };
 interface BaseSectionItem {
@@ -45,6 +66,8 @@ interface StorefrontSection {
 export default function CustomizeStorefront() {
   const navigate = useNavigate();
   const { settings } = useLoaderData<typeof loader>();
+  const submit = useSubmit();
+  const [isEmbedModalOpen, setIsEmbedModalOpen] = useState(false);
 
   const sections: StorefrontSection[] = [
     {
@@ -76,6 +99,7 @@ export default function CustomizeStorefront() {
           description: "Translate texts like earn/redeem rule names, vip tiers, memberships and referral benefits",
           status: null,
           image: "https://cdn.shopify.com/s/files/1/0583/6465/7734/files/translate.png?v=1731654321",
+          url: "/app/translate",
         },
       ],
     },
@@ -97,7 +121,7 @@ export default function CustomizeStorefront() {
     <Page title="Customize storefront">
       <BlockStack gap="500">
         <InlineStack align="start">
-          <Button onClick={() => window.open(`https://${settings.shop}/admin/themes/current/editor?context=apps`, '_blank')}>
+          <Button onClick={() => setIsEmbedModalOpen(true)}>
             App Embed
           </Button>
           <Box paddingInlineStart="200">
@@ -106,6 +130,32 @@ export default function CustomizeStorefront() {
              </Badge>
           </Box>
         </InlineStack>
+
+        <Modal
+          open={isEmbedModalOpen}
+          onClose={() => setIsEmbedModalOpen(false)}
+          title="App Embed Status"
+          primaryAction={{
+            content: 'Go to Embed',
+            onAction: () => {
+              window.open(`https://${settings.shop}/admin/themes/current/editor?context=apps`, '_blank');
+              setIsEmbedModalOpen(false);
+            },
+          }}
+          secondaryActions={[
+            {
+              content: 'Already Embed',
+              onAction: () => {
+                submit({ action: "setAppEmbed" }, { method: "post" });
+                setIsEmbedModalOpen(false);
+              },
+            },
+          ]}
+        >
+          <Modal.Section>
+            <p>Please confirm if you have enabled the App Embed in your theme settings.</p>
+          </Modal.Section>
+        </Modal>
 
         {sections.map((section, sectionIndex) => (
             <Box key={sectionIndex}>

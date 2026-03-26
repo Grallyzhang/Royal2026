@@ -172,7 +172,8 @@ exports.Prisma.CustomerScalarFieldEnum = {
   joinedAt: 'joinedAt',
   updatedAt: 'updatedAt',
   ordersCount: 'ordersCount',
-  totalSpent: 'totalSpent'
+  totalSpent: 'totalSpent',
+  birthday: 'birthday'
 };
 
 exports.Prisma.PointTransactionScalarFieldEnum = {
@@ -241,6 +242,16 @@ exports.Prisma.ReferralSettingScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.TranslationScalarFieldEnum = {
+  id: 'id',
+  shop: 'shop',
+  locale: 'locale',
+  key: 'key',
+  value: 'value',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.CartLoyaltyScalarFieldEnum = {
   id: 'id',
   shop: 'shop',
@@ -292,6 +303,7 @@ exports.Prisma.ModelName = {
   VipTier: 'VipTier',
   VipBenefit: 'VipBenefit',
   ReferralSetting: 'ReferralSetting',
+  Translation: 'Translation',
   CartLoyalty: 'CartLoyalty'
 };
 
