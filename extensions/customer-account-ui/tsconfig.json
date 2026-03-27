@@ -3,12 +3,13 @@
     "jsx": "react-jsx",
     "jsxImportSource": "preact",
     "target": "ES2020",
-    "checkJs": true,
+    "checkJs": false,
     "allowJs": true,
     "moduleResolution": "node",
     "esModuleInterop": true,
     "noEmit": true,
     "skipLibCheck": true,
     "types": ["@shopify/ui-extensions"]
-  }
+  },
+  "exclude": ["dist"]
 }

@@ -1,8 +1,11 @@
-{% render 'loyalty-css' %}
-
-<div class="loyalty-referral-banner" style="background-image: url('{{ block.settings.bg_image | image_url }}'); background-size: cover; background-position: center; padding: 100px 0; color: #fff; position: relative; background-color: {{ block.settings.background_color }};">
-  <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(104.14deg, #000000e5 0.56%, #00000000 99.44%); border-radius: 12px; pointer-events: none;"></div>
-  <div class="loyalty-container" style="position: relative; z-index: 2;">
+<div class="loyalty-referral-banner-wrapper" style="max-width: {{ block.settings.max_width | default: '1200' }}px; margin: 0 auto; padding: 0 15px;">
+  <div class="loyalty-referral-banner" style="background-image: url('{{ block.settings.bg_image | image_url }}'); background-size: cover; background-position: center; padding: 100px 0; color: #fff; position: relative; background-color: {{ block.settings.background_color }}; border-radius: 12px; overflow: hidden;">
+    {% if block.settings.use_gradient_overlay %}
+      <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-image: linear-gradient(104.14deg, #000000e5 0.56%, #00000000 99.44%); pointer-events: none;"></div>
+    {% else %}
+      <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: {{ block.settings.overlay_color }}; opacity: {{ block.settings.overlay_opacity }}; pointer-events: none;"></div>
+    {% endif %}
+    <div class="loyalty-container" style="position: relative; z-index: 2;">
     <div style="max-width: 600px;">
       <h2 style="font-size: 36px; margin-bottom: 20px; font-weight: 700; color: {{ block.settings.title_color }};">{{ block.settings.title }}</h2>
       <p style="font-size: 18px; margin-bottom: 30px; font-weight: 500;">{{ block.settings.subtitle }}</p>
@@ -12,11 +15,41 @@
       {% else %}
         {% assign referral_settings = shop.metafields.loyalty.referral_setting.value %}
         {% assign referral_link = shop.url | append: '?ref=' | append: customer.id %}
+        {% assign points_name = shop.metafields.loyalty.points_name.value | default: 'Points' %}
+
+        {% assign referrer_reward_text = "" %}
+        {% assign friend_reward_text = "" %}
+
+        {% if referral_settings.referrerReward %}
+          {% assign referrer_data = referral_settings.referrerReward %}
+          {% if referrer_data.type == "AMOUNT_DISCOUNT" %}
+            {% assign referrer_reward_text = referrer_data.value.amount | prepend: "$" | append: " Off" %}
+          {% elsif referrer_data.type == "PERCENTAGE_OFF" %}
+            {% assign referrer_reward_text = referrer_data.value.percentage | append: "% Off" %}
+          {% elsif referrer_data.type == "FREE_SHIPPING" %}
+            {% assign referrer_reward_text = "Free Shipping" %}
+          {% elsif referrer_data.type == "BONUS_POINTS" %}
+            {% assign referrer_reward_text = referrer_data.value.points | append: " " | append: points_name %}
+          {% endif %}
+        {% endif %}
+
+        {% if referral_settings.friendReward %}
+          {% assign friend_data = referral_settings.friendReward %}
+          {% if friend_data.type == "AMOUNT_DISCOUNT" %}
+            {% assign friend_reward_text = friend_data.value.amount | prepend: "$" | append: " Off" %}
+          {% elsif friend_data.type == "PERCENTAGE_OFF" %}
+            {% assign friend_reward_text = friend_data.value.percentage | append: "% Off" %}
+          {% elsif friend_data.type == "FREE_SHIPPING" %}
+            {% assign friend_reward_text = "Free Shipping" %}
+          {% elsif friend_data.type == "BONUS_POINTS" %}
+            {% assign friend_reward_text = friend_data.value.points | append: " " | append: points_name %}
+          {% endif %}
+        {% endif %}
         
         <div class="referral-box">
-          <p class="referral-text">You will get: <strong>{{ referral_settings.referrer_reward_name | default: '200 Points' }}</strong></p>
-          <p class="referral-text">They will get: <strong>{{ referral_settings.friend_reward_name | default: '$10 Off' }}</strong></p>
-          
+          <p class="referral-text">{{ block.settings.you_get_text | default: 'You will get:' }} <strong>{{ referrer_reward_text | default: '200 Points' }}</strong></p>
+          <p class="referral-text">{{ block.settings.they_get_text | default: 'They will get:' }} <strong>{{ friend_reward_text | default: '$10 Off' }}</strong></p>
+
           <div class="referral-link-box" style="background: #fff; padding: 15px; border-radius: 6px; display: flex; color: #333; margin-top: 20px; align-items: center;">
             <input type="text" value="{{ referral_link }}" readonly style="border: none; flex-grow: 1; outline: none; font-size: 16px; background: transparent;">
             <button class="copy-btn" data-code="{{ referral_link }}" style="background: none; border: none; color: {{ block.settings.btn_color }}; font-weight: 800; cursor: pointer;">COPY</button>
@@ -44,15 +77,9 @@
     </div>
   </div>
 </div>
+</div>
 
 <style>
-  .referral-text {
-    font-size: 16px;
-    margin-bottom: 8px;
-  }
-  .referral-text strong {
-    color: var(--loyalty-primary-color);
-  }
   {{ block.settings.custom_css }}
 </style>
 
@@ -75,6 +102,7 @@
 {
   "name": "Referral Banner",
   "target": "section",
+  "stylesheet": "loyalty-blocks.css",
   "settings": [
     {
       "type": "image_picker",
@@ -85,7 +113,34 @@
       "type": "color",
       "id": "background_color",
       "label": "Background Color",
+      "default": "transparent"
+    },
+    {
+      "type": "color",
+      "id": "overlay_color",
+      "label": "Overlay Color (Not used if Gradient enabled)",
       "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "overlay_opacity",
+      "min": 0,
+      "max": 1,
+      "step": 0.1,
+      "label": "Overlay Opacity (Not used if Gradient enabled)",
+      "default": 0.5
+    },
+    {
+      "type": "checkbox",
+      "id": "use_gradient_overlay",
+      "label": "Use Figma Gradient Overlay",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "max_width",
+      "label": "Container Max Width (px)",
+      "default": "1200"
     },
     {
       "type": "text",
@@ -98,6 +153,18 @@
       "id": "subtitle",
       "label": "Subtitle",
       "default": "Give $20, Get $20"
+    },
+    {
+      "type": "text",
+      "id": "you_get_text",
+      "label": "'You will get' Text",
+      "default": "You will get:"
+    },
+    {
+      "type": "text",
+      "id": "they_get_text",
+      "label": "'They will get' Text",
+      "default": "They will get:"
     },
     {
       "type": "color",

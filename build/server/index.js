@@ -32,6 +32,7 @@ const scopes = ((_a = process.env.SCOPES) == null ? void 0 : _a.split(",")) || [
 if (!scopes.includes("read_customers")) scopes.push("read_customers");
 if (!scopes.includes("read_orders")) scopes.push("read_orders");
 if (!scopes.includes("read_locales")) scopes.push("read_locales");
+if (!scopes.includes("write_discounts")) scopes.push("write_discounts");
 const shopify = shopifyApp({
   apiKey: process.env.SHOPIFY_API_KEY,
   apiSecretKey: process.env.SHOPIFY_API_SECRET || "",
@@ -49,7 +50,7 @@ const shopify = shopifyApp({
 ApiVersion.October25;
 const addDocumentResponseHeaders = shopify.addDocumentResponseHeaders;
 const authenticate = shopify.authenticate;
-shopify.unauthenticated;
+const unauthenticated = shopify.unauthenticated;
 const login = shopify.login;
 shopify.registerWebhooks;
 shopify.sessionStorage;
@@ -122,18 +123,25 @@ const route0 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProper
   __proto__: null,
   default: root
 }, Symbol.toStringTag, { value: "Module" }));
-const corsHeaders$2 = {
+const corsHeaders$6 = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Authorization"
 };
-const options$2 = () => {
-  return new Response(null, {
-    status: 204,
-    headers: corsHeaders$2
+const loader$m = async ({
+  request
+}) => {
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: corsHeaders$6
+    });
+  }
+  return new Response("Method not allowed", {
+    status: 405
   });
 };
-const action$g = async ({
+const action$j = async ({
   request,
   params
 }) => {
@@ -142,7 +150,7 @@ const action$g = async ({
       error: "Method not allowed"
     }, {
       status: 405,
-      headers: corsHeaders$2
+      headers: corsHeaders$6
     });
   }
   const authHeader = request.headers.get("Authorization");
@@ -151,7 +159,7 @@ const action$g = async ({
       error: "Unauthorized: Missing session token"
     }, {
       status: 401,
-      headers: corsHeaders$2
+      headers: corsHeaders$6
     });
   }
   const token = authHeader.replace(/^Bearer\s+/i, "");
@@ -165,7 +173,7 @@ const action$g = async ({
           error: "Invalid audience"
         }, {
           status: 401,
-          headers: corsHeaders$2
+          headers: corsHeaders$6
         });
       }
       const customerGid = payload.sub;
@@ -174,7 +182,7 @@ const action$g = async ({
           error: "No customer in session"
         }, {
           status: 403,
-          headers: corsHeaders$2
+          headers: corsHeaders$6
         });
       }
     }
@@ -183,7 +191,7 @@ const action$g = async ({
       error: "Invalid or expired session token"
     }, {
       status: 401,
-      headers: corsHeaders$2
+      headers: corsHeaders$6
     });
   }
   const customerId = params.customerId;
@@ -192,7 +200,7 @@ const action$g = async ({
       error: "Customer ID is required"
     }, {
       status: 400,
-      headers: corsHeaders$2
+      headers: corsHeaders$6
     });
   }
   const numericId = customerId.replace("gid://shopify/Customer/", "");
@@ -205,7 +213,7 @@ const action$g = async ({
         error: "Birthday is required"
       }, {
         status: 400,
-        headers: corsHeaders$2
+        headers: corsHeaders$6
       });
     }
     const updatedCustomer = await prisma.customer.update({
@@ -227,7 +235,7 @@ const action$g = async ({
       success: true,
       birthday: updatedCustomer.birthday
     }, {
-      headers: corsHeaders$2
+      headers: corsHeaders$6
     });
   } catch (error) {
     console.error("Error updating customer birthday:", error);
@@ -235,84 +243,28 @@ const action$g = async ({
       error: "Failed to update customer birthday"
     }, {
       status: 500,
-      headers: corsHeaders$2
+      headers: corsHeaders$6
     });
   }
 };
 const route1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  action: action$g,
-  options: options$2
+  action: action$j,
+  loader: loader$m
 }, Symbol.toStringTag, { value: "Module" }));
-const corsHeaders$1 = {
+const corsHeaders$5 = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Authorization"
 };
-const options$1 = () => {
-  return new Response(null, {
-    status: 204,
-    headers: corsHeaders$1
-  });
-};
-const action$f = async ({
+const loader$l = async ({
   request,
   params
 }) => {
-  if (request.method !== "POST") {
-    return data({
-      error: "Method not allowed"
-    }, {
-      status: 405,
-      headers: corsHeaders$1
-    });
-  }
-  const authHeader = request.headers.get("Authorization");
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return data({
-      error: "Unauthorized: Missing session token"
-    }, {
-      status: 401,
-      headers: corsHeaders$1
-    });
-  }
-  const token = authHeader.replace(/^Bearer\s+/i, "");
-  try {
-    const SHOPIFY_API_SECRET = process.env.SHOPIFY_API_SECRET;
-    const SHOPIFY_CLIENT_ID = process.env.SHOPIFY_API_KEY;
-    if (!SHOPIFY_API_SECRET || !SHOPIFY_CLIENT_ID) {
-      console.error("Missing Shopify credentials in env");
-    } else {
-      const payload = jwt.verify(token, SHOPIFY_API_SECRET);
-      if (payload.aud !== SHOPIFY_CLIENT_ID) {
-        return data({
-          error: "Invalid audience"
-        }, {
-          status: 401,
-          headers: corsHeaders$1
-        });
-      }
-      const customerGid = payload.sub;
-      if (!customerGid) {
-        return data({
-          error: "No customer in session"
-        }, {
-          status: 403,
-          headers: corsHeaders$1
-        });
-      }
-      const requestedId = `gid://shopify/Customer/${params.customerId}`;
-      if (customerGid !== requestedId) {
-        console.warn(`Token sub (${customerGid}) does not match requested ID (${requestedId})`);
-      }
-    }
-  } catch (err) {
-    console.error("Session token verify failed", err);
-    return data({
-      error: "Invalid or expired session token"
-    }, {
-      status: 401,
-      headers: corsHeaders$1
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: corsHeaders$5
     });
   }
   const customerId = params.customerId;
@@ -321,7 +273,7 @@ const action$f = async ({
       error: "Customer ID is required"
     }, {
       status: 400,
-      headers: corsHeaders$1
+      headers: corsHeaders$5
     });
   }
   const numericId = customerId.replace("gid://shopify/Customer/", "");
@@ -340,7 +292,7 @@ const action$f = async ({
       points: (customer == null ? void 0 : customer.points) || 0,
       birthday: (customer == null ? void 0 : customer.birthday) || null
     }, {
-      headers: corsHeaders$1
+      headers: corsHeaders$5
     });
   } catch (error) {
     console.error("Error fetching customer points:", error);
@@ -348,16 +300,113 @@ const action$f = async ({
       error: "Failed to fetch customer points"
     }, {
       status: 500,
-      headers: corsHeaders$1
+      headers: corsHeaders$5
+    });
+  }
+};
+const action$i = async ({
+  request,
+  params
+}) => {
+  if (request.method !== "POST") {
+    return data({
+      error: "Method not allowed"
+    }, {
+      status: 405,
+      headers: corsHeaders$5
+    });
+  }
+  const authHeader = request.headers.get("Authorization");
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return data({
+      error: "Unauthorized: Missing session token"
+    }, {
+      status: 401,
+      headers: corsHeaders$5
+    });
+  }
+  const token = authHeader.replace(/^Bearer\s+/i, "");
+  try {
+    const SHOPIFY_API_SECRET = process.env.SHOPIFY_API_SECRET;
+    const SHOPIFY_CLIENT_ID = process.env.SHOPIFY_API_KEY;
+    if (!SHOPIFY_API_SECRET || !SHOPIFY_CLIENT_ID) {
+      console.error("Missing Shopify credentials in env");
+    } else {
+      const payload = jwt.verify(token, SHOPIFY_API_SECRET);
+      if (payload.aud !== SHOPIFY_CLIENT_ID) {
+        return data({
+          error: "Invalid audience"
+        }, {
+          status: 401,
+          headers: corsHeaders$5
+        });
+      }
+      const customerGid = payload.sub;
+      if (!customerGid) {
+        return data({
+          error: "No customer in session"
+        }, {
+          status: 403,
+          headers: corsHeaders$5
+        });
+      }
+      const requestedId = `gid://shopify/Customer/${params.customerId}`;
+      if (customerGid !== requestedId) {
+        console.warn(`Token sub (${customerGid}) does not match requested ID (${requestedId})`);
+      }
+    }
+  } catch (err) {
+    console.error("Session token verify failed", err);
+    return data({
+      error: "Invalid or expired session token"
+    }, {
+      status: 401,
+      headers: corsHeaders$5
+    });
+  }
+  const customerId = params.customerId;
+  if (!customerId) {
+    return data({
+      error: "Customer ID is required"
+    }, {
+      status: 400,
+      headers: corsHeaders$5
+    });
+  }
+  const numericId = customerId.replace("gid://shopify/Customer/", "");
+  const globalId = `gid://shopify/Customer/${numericId}`;
+  try {
+    const customer = await prisma.customer.findUnique({
+      where: {
+        id: globalId
+      },
+      select: {
+        points: true,
+        birthday: true
+      }
+    });
+    return data({
+      points: (customer == null ? void 0 : customer.points) || 0,
+      birthday: (customer == null ? void 0 : customer.birthday) || null
+    }, {
+      headers: corsHeaders$5
+    });
+  } catch (error) {
+    console.error("Error fetching customer points:", error);
+    return data({
+      error: "Failed to fetch customer points"
+    }, {
+      status: 500,
+      headers: corsHeaders$5
     });
   }
 };
 const route2 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  action: action$f,
-  options: options$1
+  action: action$i,
+  loader: loader$l
 }, Symbol.toStringTag, { value: "Module" }));
-const action$e = async ({
+const action$h = async ({
   request
 }) => {
   const {
@@ -382,29 +431,30 @@ const action$e = async ({
 };
 const route3 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  action: action$e
+  action: action$h
 }, Symbol.toStringTag, { value: "Module" }));
-const corsHeaders = {
+const corsHeaders$4 = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type"
 };
-const options = () => {
-  return new Response(null, {
-    status: 204,
-    headers: corsHeaders
-  });
-};
-const loader$g = async ({
+const loader$k = async ({
+  request,
   params
 }) => {
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: corsHeaders$4
+    });
+  }
   const customerId = params.customerId;
   if (!customerId) {
     throw data({
       error: "Customer ID is required"
     }, {
       status: 400,
-      headers: corsHeaders
+      headers: corsHeaders$4
     });
   }
   const numericId = customerId.replace("gid://shopify/Customer/", "");
@@ -417,12 +467,12 @@ const loader$g = async ({
       orderBy: {
         createdAt: "desc"
       },
-      take: 10
+      take: 100
     });
     return data({
       transactions
     }, {
-      headers: corsHeaders
+      headers: corsHeaders$4
     });
   } catch (error) {
     console.error("Error fetching transactions:", error);
@@ -430,16 +480,15 @@ const loader$g = async ({
       error: "Failed to fetch transactions"
     }, {
       status: 500,
-      headers: corsHeaders
+      headers: corsHeaders$4
     });
   }
 };
 const route4 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  loader: loader$g,
-  options
+  loader: loader$k
 }, Symbol.toStringTag, { value: "Module" }));
-const action$d = async ({
+const action$g = async ({
   request
 }) => {
   const {
@@ -459,19 +508,487 @@ const action$d = async ({
 };
 const route5 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  action: action$d
+  action: action$g
 }, Symbol.toStringTag, { value: "Module" }));
-const action$c = async ({
+const action$f = async ({
+  request
+}) => {
+  var _a2;
+  const {
+    payload,
+    session,
+    topic,
+    shop,
+    admin
+  } = await authenticate.webhook(request);
+  console.log(`Received ${topic} webhook for ${shop}`);
+  if (topic === "ORDERS_CREATE") {
+    const order = payload;
+    const referralAttr = (_a2 = order.note_attributes) == null ? void 0 : _a2.find((attr) => attr.name === "Referral_ID");
+    const refId = referralAttr == null ? void 0 : referralAttr.value;
+    if (refId) {
+      console.log(`Processing referral reward for referrer: ${refId}, order: ${order.id}`);
+      const settings = await prisma.referralSetting.findUnique({
+        where: {
+          shop
+        }
+      });
+      if (settings && settings.status === "enabled" && settings.referrerReward) {
+        const reward = JSON.parse(settings.referrerReward);
+        const globalRefId = `gid://shopify/Customer/${refId}`;
+        let referrer = await prisma.customer.findUnique({
+          where: {
+            id: globalRefId
+          }
+        });
+        if (!referrer) {
+          referrer = await prisma.customer.create({
+            data: {
+              id: globalRefId,
+              shop,
+              points: 0,
+              lifetimePoints: 0
+            }
+          });
+        }
+        if (reward.type === "BONUS_POINTS") {
+          const points = reward.value.points || 100;
+          const existingTx = await prisma.pointTransaction.findFirst({
+            where: {
+              customerId: globalRefId,
+              type: "EARN",
+              description: `Referral for order ${order.id}`
+            }
+          });
+          if (!existingTx) {
+            await prisma.pointTransaction.create({
+              data: {
+                customerId: globalRefId,
+                shop,
+                amount: points,
+                type: "EARN",
+                description: `Referral for order ${order.id}`
+              }
+            });
+            await prisma.customer.update({
+              where: {
+                id: globalRefId
+              },
+              data: {
+                points: {
+                  increment: points
+                },
+                lifetimePoints: {
+                  increment: points
+                }
+              }
+            });
+            console.log(`Granted ${points} points to referrer ${refId}`);
+          }
+        } else if (reward.type === "AMOUNT_DISCOUNT" || reward.type === "PERCENTAGE_OFF" || reward.type === "FREE_SHIPPING") {
+          if (session && admin) {
+            try {
+              const randomStr = Math.random().toString(36).substring(2, 8).toUpperCase();
+              const discountCode = `REWARD-${randomStr}`;
+              let discountValue = {
+                discountAmount: {
+                  amount: reward.value.amount || 10,
+                  appliesOnEachItem: false
+                }
+              };
+              if (reward.type === "PERCENTAGE_OFF") {
+                discountValue = {
+                  percentage: (reward.value.percentage || 10) / 100
+                };
+              } else if (reward.type === "FREE_SHIPPING") {
+                discountValue = {
+                  percentage: 1
+                };
+              }
+              const basicCodeDiscount = {
+                title: "Referral Reward",
+                code: discountCode,
+                startsAt: (/* @__PURE__ */ new Date()).toISOString(),
+                customerSelection: {
+                  customers: {
+                    add: [globalRefId]
+                  }
+                },
+                customerGets: {
+                  value: discountValue,
+                  items: {
+                    all: true
+                  }
+                },
+                usageLimit: 1,
+                appliesOncePerCustomer: true
+              };
+              const response = await admin.graphql(`
+                mutation discountCodeBasicCreate($basicCodeDiscount: DiscountCodeBasicInput!) {
+                  discountCodeBasicCreate(basicCodeDiscount: $basicCodeDiscount) {
+                    userErrors { field message }
+                  }
+                }
+              `, {
+                variables: {
+                  basicCodeDiscount
+                }
+              });
+              const responseJson = await response.json();
+              console.log("Created discount code for referrer:", responseJson);
+            } catch (err) {
+              console.error("Failed to generate discount code for referrer:", err);
+            }
+          }
+        }
+      }
+    }
+  }
+  return new Response();
+};
+const route6 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  __proto__: null,
+  action: action$f
+}, Symbol.toStringTag, { value: "Module" }));
+const corsHeaders$3 = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type"
+};
+const loader$j = async ({
   request
 }) => {
   if (request.method === "OPTIONS") {
     return new Response(null, {
       status: 204,
-      headers: {
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "POST, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type"
+      headers: corsHeaders$3
+    });
+  }
+  return new Response("Method not allowed", {
+    status: 405
+  });
+};
+const action$e = async ({
+  request
+}) => {
+  var _a2, _b;
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: corsHeaders$3
+    });
+  }
+  try {
+    const body = await request.json();
+    const {
+      ref,
+      shop
+    } = body;
+    if (!ref || !shop) {
+      return data({
+        error: "Missing ref or shop"
+      }, {
+        status: 400,
+        headers: corsHeaders$3
+      });
+    }
+    const settings = await prisma.referralSetting.findUnique({
+      where: {
+        shop
       }
+    });
+    if (!settings || settings.status !== "enabled") {
+      return data({
+        error: "Referral program is not active"
+      }, {
+        status: 400,
+        headers: corsHeaders$3
+      });
+    }
+    let discountCode = "";
+    let rewardMessage = "Welcome! You've been invited.";
+    if (settings.friendReward) {
+      const reward = JSON.parse(settings.friendReward);
+      const val = reward.value;
+      const {
+        admin
+      } = await unauthenticated.admin(shop);
+      const randomStr = Math.random().toString(36).substring(2, 8).toUpperCase();
+      discountCode = `FRIEND-${randomStr}`;
+      let discountValue = {
+        discountAmount: {
+          amount: val.amount || 10,
+          appliesOnEachItem: false
+        }
+      };
+      if (reward.type === "PERCENTAGE_OFF") {
+        discountValue = {
+          percentage: (val.percentage || 10) / 100
+        };
+        rewardMessage = `Welcome! Enjoy ${val.percentage}% off your first order.`;
+      } else if (reward.type === "AMOUNT_DISCOUNT") {
+        rewardMessage = `Welcome! Enjoy $${val.amount} off your first order.`;
+      } else if (reward.type === "FREE_SHIPPING") {
+        discountValue = {
+          percentage: 1
+        };
+        rewardMessage = `Welcome! Enjoy Free Shipping on your first order.`;
+      } else if (reward.type === "BONUS_POINTS") {
+        rewardMessage = `Welcome! You will earn ${val.points} points upon completing your first order.`;
+      }
+      const basicCodeDiscount = {
+        title: "Referral Friend Reward",
+        code: discountCode,
+        startsAt: (/* @__PURE__ */ new Date()).toISOString(),
+        customerGets: {
+          value: discountValue,
+          items: {
+            all: true
+          }
+        },
+        usageLimit: 1,
+        appliesOncePerCustomer: true
+      };
+      const response = await admin.graphql(`
+        mutation discountCodeBasicCreate($basicCodeDiscount: DiscountCodeBasicInput!) {
+          discountCodeBasicCreate(basicCodeDiscount: $basicCodeDiscount) {
+            userErrors { field message }
+          }
+        }
+      `, {
+        variables: {
+          basicCodeDiscount
+        }
+      });
+      const responseJson = await response.json();
+      const errors = ((_b = (_a2 = responseJson == null ? void 0 : responseJson.data) == null ? void 0 : _a2.discountCodeBasicCreate) == null ? void 0 : _b.userErrors) || [];
+      if (errors.length > 0) {
+        console.error("Discount creation errors:", errors);
+        return data({
+          error: "Failed to create discount"
+        }, {
+          status: 500,
+          headers: corsHeaders$3
+        });
+      }
+    }
+    return data({
+      success: true,
+      discountCode,
+      message: rewardMessage
+    }, {
+      headers: corsHeaders$3
+    });
+  } catch (error) {
+    console.error("Error claiming referral:", error);
+    return data({
+      error: "Internal server error"
+    }, {
+      status: 500,
+      headers: corsHeaders$3
+    });
+  }
+};
+const route7 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  __proto__: null,
+  action: action$e,
+  loader: loader$j
+}, Symbol.toStringTag, { value: "Module" }));
+const corsHeaders$2 = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type"
+};
+const loader$i = async ({
+  request
+}) => {
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: corsHeaders$2
+    });
+  }
+  return new Response("Method not allowed", {
+    status: 405
+  });
+};
+const action$d = async ({
+  request
+}) => {
+  var _a2, _b, _c, _d, _e, _f, _g, _h, _i;
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: corsHeaders$2
+    });
+  }
+  if (request.method !== "POST") {
+    return data({
+      error: "Method not allowed"
+    }, {
+      status: 405,
+      headers: corsHeaders$2
+    });
+  }
+  try {
+    const body = await request.json();
+    const {
+      email,
+      shop,
+      customerId
+    } = body;
+    if (!email || !shop) {
+      return data({
+        error: "Email and shop are required"
+      }, {
+        status: 400,
+        headers: corsHeaders$2
+      });
+    }
+    const {
+      admin
+    } = await unauthenticated.admin(shop);
+    const searchResponse = await admin.graphql(`
+      query customerSearch($query: String!) {
+        customers(first: 1, query: $query) {
+          edges {
+            node {
+              id
+              email
+              emailMarketingConsent {
+                marketingState
+              }
+            }
+          }
+        }
+      }
+    `, {
+      variables: {
+        query: `email:${email}`
+      }
+    });
+    const searchData = await searchResponse.json();
+    const existingCustomer = (_d = (_c = (_b = (_a2 = searchData.data) == null ? void 0 : _a2.customers) == null ? void 0 : _b.edges) == null ? void 0 : _c[0]) == null ? void 0 : _d.node;
+    if (existingCustomer) {
+      if (((_e = existingCustomer.emailMarketingConsent) == null ? void 0 : _e.marketingState) !== "SUBSCRIBED") {
+        const updateResponse = await admin.graphql(`
+          mutation customerEmailMarketingConsentUpdate($input: CustomerEmailMarketingConsentUpdateInput!) {
+            customerEmailMarketingConsentUpdate(input: $input) {
+              customer {
+                id
+              }
+              userErrors {
+                field
+                message
+              }
+            }
+          }
+        `, {
+          variables: {
+            input: {
+              customerId: existingCustomer.id,
+              emailMarketingConsent: {
+                marketingState: "SUBSCRIBED",
+                marketingOptInLevel: "SINGLE_OPT_IN",
+                consentUpdatedAt: (/* @__PURE__ */ new Date()).toISOString()
+              }
+            }
+          }
+        });
+        const updateData = await updateResponse.json();
+        const errors = (_g = (_f = updateData.data) == null ? void 0 : _f.customerEmailMarketingConsentUpdate) == null ? void 0 : _g.userErrors;
+        if (errors && errors.length > 0) {
+          return data({
+            error: errors[0].message
+          }, {
+            status: 400,
+            headers: corsHeaders$2
+          });
+        }
+      }
+    } else {
+      const createResponse = await admin.graphql(`
+        mutation customerCreate($input: CustomerInput!) {
+          customerCreate(input: $input) {
+            customer {
+              id
+            }
+            userErrors {
+              field
+              message
+            }
+          }
+        }
+      `, {
+        variables: {
+          input: {
+            email,
+            emailMarketingConsent: {
+              marketingState: "SUBSCRIBED",
+              marketingOptInLevel: "SINGLE_OPT_IN",
+              consentUpdatedAt: (/* @__PURE__ */ new Date()).toISOString()
+            }
+          }
+        }
+      });
+      const createData = await createResponse.json();
+      const errors = (_i = (_h = createData.data) == null ? void 0 : _h.customerCreate) == null ? void 0 : _i.userErrors;
+      if (errors && errors.length > 0) {
+        return data({
+          error: errors[0].message
+        }, {
+          status: 400,
+          headers: corsHeaders$2
+        });
+      }
+    }
+    return data({
+      success: true,
+      message: "Successfully subscribed"
+    }, {
+      headers: corsHeaders$2
+    });
+  } catch (error) {
+    console.error("Newsletter subscription error:", error);
+    return data({
+      error: "Internal server error: " + ((error == null ? void 0 : error.message) || String(error))
+    }, {
+      status: 500,
+      headers: corsHeaders$2
+    });
+  }
+};
+const route8 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  __proto__: null,
+  action: action$d,
+  loader: loader$i
+}, Symbol.toStringTag, { value: "Module" }));
+const corsHeaders$1 = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type"
+};
+const loader$h = async ({
+  request
+}) => {
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: corsHeaders$1
+    });
+  }
+  return new Response("Method not allowed", {
+    status: 405
+  });
+};
+const action$c = async ({
+  request
+}) => {
+  var _a2, _b;
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: corsHeaders$1
     });
   }
   if (request.method !== "POST") {
@@ -578,7 +1095,7 @@ const action$c = async ({
           percentage: discountAmount
         } : {
           discountAmount: {
-            amount: discountAmount,
+            amount: String(discountAmount),
             appliesOnEachItem: false
           }
         },
@@ -605,6 +1122,32 @@ const action$c = async ({
     });
     const responseJson = await response.json();
     console.log("Discount creation response:", JSON.stringify(responseJson));
+    const userErrors = (_b = (_a2 = responseJson.data) == null ? void 0 : _a2.discountCodeBasicCreate) == null ? void 0 : _b.userErrors;
+    if (userErrors && userErrors.length > 0) {
+      console.error("User errors creating discount:", userErrors);
+      await prisma.customer.update({
+        where: {
+          id: globalId
+        },
+        data: {
+          points: customer.points
+        }
+        // Restore original points
+      });
+      await prisma.pointTransaction.delete({
+        where: {
+          id: transaction.id
+        }
+      });
+      return data({
+        error: "Failed to create discount code: " + userErrors[0].message
+      }, {
+        status: 400,
+        headers: {
+          "Access-Control-Allow-Origin": "*"
+        }
+      });
+    }
     return data({
       success: true,
       transaction,
@@ -617,7 +1160,7 @@ const action$c = async ({
   } catch (error) {
     console.error("Error redeeming points:", error);
     return data({
-      error: "Internal server error"
+      error: "Internal server error: " + ((error == null ? void 0 : error.message) || String(error))
     }, {
       status: 500,
       headers: {
@@ -626,9 +1169,10 @@ const action$c = async ({
     });
   }
 };
-const route6 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route9 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  action: action$c
+  action: action$c,
+  loader: loader$h
 }, Symbol.toStringTag, { value: "Module" }));
 function loginErrorMessage(loginErrors) {
   if ((loginErrors == null ? void 0 : loginErrors.shop) === LoginErrorType.MissingShop) {
@@ -638,7 +1182,7 @@ function loginErrorMessage(loginErrors) {
   }
   return {};
 }
-const loader$f = async ({
+const loader$g = async ({
   request
 }) => {
   const errors = loginErrorMessage(await login(request));
@@ -685,23 +1229,37 @@ const route$1 = UNSAFE_withComponentProps(function Auth() {
     })
   });
 });
-const route7 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route10 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   action: action$b,
   default: route$1,
-  loader: loader$f
+  loader: loader$g
 }, Symbol.toStringTag, { value: "Module" }));
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type"
+};
+const loader$f = async ({
+  request
+}) => {
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: corsHeaders
+    });
+  }
+  return new Response("Method not allowed", {
+    status: 405
+  });
+};
 const action$a = async ({
   request
 }) => {
   if (request.method === "OPTIONS") {
     return new Response(null, {
       status: 204,
-      headers: {
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "POST, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type"
-      }
+      headers: corsHeaders
     });
   }
   if (request.method !== "POST") {
@@ -809,9 +1367,10 @@ const action$a = async ({
     });
   }
 };
-const route8 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route11 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  action: action$a
+  action: action$a,
+  loader: loader$f
 }, Symbol.toStringTag, { value: "Module" }));
 const loader$e = async ({
   request
@@ -822,7 +1381,7 @@ const loader$e = async ({
 const headers$1 = (headersArgs) => {
   return boundary.headers(headersArgs);
 };
-const route9 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route12 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   headers: headers$1,
   loader: loader$e
@@ -911,7 +1470,7 @@ const route = UNSAFE_withComponentProps(function App2() {
     })
   });
 });
-const route10 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route13 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: route,
   loader: loader$d
@@ -973,7 +1532,7 @@ const ErrorBoundary = UNSAFE_withErrorBoundaryProps(function ErrorBoundary2() {
 const headers = (headersArgs) => {
   return boundary.headers(headersArgs);
 };
-const route11 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route14 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   ErrorBoundary,
   default: app,
@@ -1218,7 +1777,7 @@ const app_customize_storefront = UNSAFE_withComponentProps(function CustomizeSto
     })
   });
 });
-const route12 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route15 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   action: action$9,
   default: app_customize_storefront,
@@ -1343,7 +1902,7 @@ const app_product_earning = UNSAFE_withComponentProps(function ProductPageEarnin
     })
   });
 });
-const route13 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route16 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   action: action$8,
   default: app_product_earning,
@@ -1419,7 +1978,8 @@ async function action$7({
       benefits,
       // Now an array of objects
       icon: tier.icon,
-      defaultIcon: tier.defaultIcon || "bronze"
+      defaultIcon: tier.defaultIcon || "bronze",
+      default_icon: tier.defaultIcon || "bronze"
     };
   });
   const shopData = await admin.graphql(`{ shop { id } }`);
@@ -1729,7 +2289,7 @@ const app_vip_tier__index = UNSAFE_withComponentProps(function VIPTier() {
     })
   });
 });
-const route14 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route17 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   action: action$7,
   default: app_vip_tier__index,
@@ -2115,7 +2675,7 @@ const app_dedicated_page = UNSAFE_withComponentProps(function DedicatedLoyaltyPa
     })
   });
 });
-const route15 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route18 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   action: action$6,
   default: app_dedicated_page,
@@ -2545,7 +3105,7 @@ const app_general_style = UNSAFE_withComponentProps(function GeneralStyle() {
     })
   });
 });
-const route16 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route19 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: app_general_style,
   loader: loader$7
@@ -3318,7 +3878,7 @@ const app_cart_loyalty = UNSAFE_withComponentProps(function CartLoyalty() {
     })
   });
 });
-const route17 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route20 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   action: action$5,
   default: app_cart_loyalty,
@@ -3359,7 +3919,8 @@ async function action$4({
   params
 }) {
   const {
-    session
+    session,
+    admin
   } = await authenticate.admin(request);
   const {
     shop
@@ -3392,7 +3953,6 @@ async function action$4({
         }
       }
     });
-    return redirect("/app/vip_tier");
   } else {
     await prisma.$transaction([prisma.vipBenefit.deleteMany({
       where: {
@@ -3416,8 +3976,75 @@ async function action$4({
         }
       }
     })]);
-    return redirect("/app/vip_tier");
   }
+  const allTiers = await prisma.vipTier.findMany({
+    where: {
+      shop
+    },
+    include: {
+      benefits: true
+    },
+    orderBy: {
+      entryPoints: "asc"
+    }
+  });
+  const tiersJson = allTiers.map((t) => {
+    const tBenefits = t.benefits.map((b) => {
+      const val = JSON.parse(b.value || "{}");
+      let title = b.type;
+      switch (b.type) {
+        case "AMOUNT_DISCOUNT":
+          title = `$${val.amount} off`;
+          break;
+        case "PERCENTAGE_OFF":
+          title = `${val.percentage}% off`;
+          break;
+        case "FREE_SHIPPING":
+          title = `Free Shipping`;
+          break;
+        case "PRODUCT_COLLECTION":
+          title = `Free Product`;
+          break;
+        case "BONUS_POINTS":
+          title = `${val.points} Bonus Points`;
+          break;
+      }
+      return {
+        title,
+        type: b.type,
+        value: val
+      };
+    });
+    return {
+      name: t.name,
+      description: t.description,
+      threshold: t.entryPoints,
+      benefits: tBenefits,
+      icon: t.icon,
+      defaultIcon: t.defaultIcon || "bronze",
+      default_icon: t.defaultIcon || "bronze"
+    };
+  });
+  const shopData = await admin.graphql(`{ shop { id } }`);
+  const shopJson = await shopData.json();
+  const shopId = shopJson.data.shop.id;
+  await admin.graphql(`#graphql
+    mutation metafieldsSet($metafields: [MetafieldsSetInput!]!) {
+      metafieldsSet(metafields: $metafields) {
+        userErrors { field message }
+      }
+    }`, {
+    variables: {
+      metafields: [{
+        ownerId: shopId,
+        namespace: "loyalty",
+        key: "vip_tiers",
+        type: "json",
+        value: JSON.stringify(tiersJson)
+      }]
+    }
+  });
+  return redirect("/app/vip_tier");
 }
 const TierIcon = ({
   type
@@ -3425,64 +4052,64 @@ const TierIcon = ({
   switch (type) {
     case "bronze":
       return /* @__PURE__ */ jsxs("svg", {
-        width: "60",
-        height: "60",
-        viewBox: "0 0 80 80",
-        fill: "none",
         xmlns: "http://www.w3.org/2000/svg",
+        width: "71",
+        height: "68",
+        viewBox: "0 0 71 68",
+        fill: "none",
         children: [/* @__PURE__ */ jsx("path", {
-          d: "M38.5396 69.531L31.5687 72.9128C30.7921 73.2911 29.8993 73.3544 29.0771 73.0894C28.255 72.8244 27.5672 72.2516 27.1578 71.491L23.5214 64.6874C23.2819 64.2411 22.944 63.8554 22.5332 63.5592C22.1224 63.2631 21.6495 63.0644 21.1505 62.9783L13.5141 61.651C12.6641 61.5078 11.9035 61.0386 11.3941 60.3432C10.8848 59.6477 10.6669 58.781 10.7868 57.9274L11.8778 50.3055C11.9479 49.806 11.9024 49.2971 11.7448 48.8179C11.5872 48.3388 11.3216 47.9022 10.9687 47.5419L5.57957 42.0074C4.97768 41.3924 4.64063 40.5661 4.64062 39.7055C4.64062 38.845 4.97768 38.0187 5.57957 37.4037L10.9723 31.8692C11.3242 31.5084 11.5886 31.0715 11.7449 30.5923C11.9013 30.1132 11.9455 29.6045 11.8741 29.1055L10.7868 21.4801C10.6669 20.6265 10.8848 19.7597 11.3941 19.0643C11.9035 18.3689 12.6641 17.8996 13.5141 17.7565L21.1541 16.4292C21.6531 16.343 22.126 16.1444 22.5368 15.8482C22.9476 15.5521 23.2856 15.1663 23.525 14.7201L27.1614 7.92009C27.5702 7.15977 28.2571 6.5869 29.0784 6.32125C29.8998 6.05559 30.792 6.11772 31.5687 6.49464L38.5396 9.87646C39.4596 10.3237 40.5396 10.3237 41.4632 9.87646L48.4341 6.49464C49.2107 6.11633 50.1035 6.05306 50.9256 6.31808C51.7478 6.58309 52.4356 7.15585 52.845 7.91646L56.4814 14.7201C56.7209 15.1663 57.0588 15.5521 57.4696 15.8482C57.8804 16.1444 58.3533 16.343 58.8523 16.4292L66.4887 17.7565C67.3387 17.8996 68.0993 18.3689 68.6087 19.0643C69.118 19.7597 69.3359 20.6265 69.2159 21.4801L68.125 29.1019C68.0549 29.6014 68.1004 30.1104 68.258 30.5895C68.4156 31.0687 68.6811 31.5052 69.0341 31.8655L74.4232 37.4001C75.0251 38.0151 75.3622 38.8414 75.3622 39.7019C75.3622 40.5624 75.0251 41.3887 74.4232 42.0037L69.0305 47.5383C68.6786 47.8991 68.4142 48.336 68.2579 48.8151C68.1015 49.2943 68.0573 49.803 68.1287 50.3019L69.2159 57.9237C69.3359 58.7774 69.118 59.6441 68.6087 60.3395C68.0993 61.035 67.3387 61.5042 66.4887 61.6474L58.8523 62.9783C58.3533 63.0644 57.8804 63.2631 57.4696 63.5592C57.0588 63.8554 56.7209 64.2411 56.4814 64.6874L52.845 71.4874C52.4356 71.4868 52.0284 71.5654 51.6434 71.7196C51.2584 71.8739 50.9084 72.1009 50.6133 72.3875C50.3181 72.6742 50.0842 73.0148 49.9248 73.3897C49.7654 73.7646 49.6836 74.1664 49.6836 74.5721V78.0818C49.6836 79.7836 48.3005 81.1666 46.5987 81.1666H27.1578L23.5214 64.6874Z",
-          fill: "#F0F0F0"
+          d: "M33.899 63.3743L26.928 66.7561C26.1515 67.1344 25.2587 67.1977 24.4365 66.9326C23.6144 66.6676 22.9266 66.0949 22.5171 65.3343L18.8808 58.5306C18.6413 58.0844 18.3033 57.6986 17.8925 57.4025C17.4817 57.1064 17.0089 56.9077 16.5099 56.8215L8.8735 55.4943C8.02346 55.3511 7.26284 54.8819 6.75349 54.1864C6.24414 53.491 6.02626 52.6242 6.14622 51.7706L7.23713 44.1488C7.30727 43.6493 7.26178 43.1404 7.10417 42.6612C6.94655 42.1821 6.68102 41.7455 6.32804 41.3852L0.938949 35.8506C0.337058 35.2356 0 34.4093 0 33.5488C0 32.6883 0.337058 31.862 0.938949 31.247L6.33168 25.7124C6.6836 25.3516 6.94793 24.9148 7.10429 24.4356C7.26064 23.9564 7.30485 23.4478 7.23349 22.9488L6.14622 15.3234C6.02626 14.4697 6.24414 13.603 6.75349 12.9075C7.26284 12.2121 8.02346 11.7429 8.8735 11.5997L16.5135 10.2724C17.0125 10.1863 17.4854 9.98762 17.8962 9.69149C18.307 9.39537 18.6449 9.00956 18.8844 8.56335L22.5208 1.76335C22.9296 1.00303 23.6164 0.430162 24.4378 0.164508C25.2592 -0.101147 26.1514 -0.0390203 26.928 0.337899L33.899 3.71972C34.819 4.16699 35.899 4.16699 36.8226 3.71972L43.7935 0.337899C44.5701 -0.0404101 45.4629 -0.103678 46.285 0.161337C47.1072 0.426352 47.795 0.999107 48.2044 1.75972L51.8408 8.56335C52.0802 9.00956 52.4182 9.39537 52.829 9.69149C53.2398 9.98762 53.7127 10.1863 54.2117 10.2724L61.848 11.5997C62.6981 11.7429 63.4587 12.2121 63.9681 12.9075C64.4774 13.603 64.6953 14.4697 64.5753 15.3234L63.4844 22.9452C63.4143 23.4447 63.4598 23.9536 63.6174 24.4328C63.775 24.9119 64.0405 25.3485 64.3935 25.7088L69.7826 31.2434C70.3845 31.8584 70.7215 32.6846 70.7215 33.5452C70.7215 34.4057 70.3845 35.232 69.7826 35.847L64.3899 41.3815C64.0379 41.7424 63.7736 42.1792 63.6173 42.6584C63.4609 43.1375 63.4167 43.6462 63.488 44.1452L64.5753 51.767C64.6953 52.6206 64.4774 53.4874 63.9681 54.1828C63.4587 54.8782 62.6981 55.3474 61.848 55.4906L54.2117 56.8215C53.7127 56.9077 53.2398 57.1064 52.829 57.4025C52.4182 57.6986 52.0802 58.0844 51.8408 58.5306L48.2044 65.3306C47.795 66.0912 47.1072 66.664 46.285 66.929C45.4629 67.194 44.5701 67.1308 43.7935 66.7524L36.8226 63.3706C36.3666 63.1504 35.8667 63.0363 35.3604 63.037C34.854 63.0376 34.3544 63.1529 33.899 63.3743Z",
+          fill: "#FFA54D"
         }), /* @__PURE__ */ jsx("path", {
-          d: "M40 64.5199C26.1927 64.5199 15 53.4072 15 39.7054C15 25.9963 26.1927 14.8872 40 14.8872C53.8073 14.8872 65 25.9999 65 39.7054C65 53.4072 53.8073 64.5199 40 64.5199ZM40 61.2108C51.9636 61.2108 61.6655 51.5818 61.6655 39.7054C61.6655 27.8254 51.9673 18.1963 40 18.1963C28.0364 18.1963 18.3345 27.8254 18.3345 39.7054C18.3345 51.5818 28.0327 61.2108 40 61.2108Z",
+          d: "M35.3594 58.3632C21.5521 58.3632 10.3594 47.2505 10.3594 33.5487C10.3594 19.8396 21.5521 8.73047 35.3594 8.73047C49.1666 8.73047 60.3594 19.8432 60.3594 33.5487C60.3594 47.2505 49.1666 58.3632 35.3594 58.3632ZM35.3594 55.0541C47.323 55.0541 57.0248 45.425 57.0248 33.5487C57.0248 21.6687 47.3266 12.0396 35.3594 12.0396C23.3957 12.0396 13.6939 21.6687 13.6939 33.5487C13.6939 45.425 23.3921 55.0541 35.3594 55.0541Z",
           fill: "#F19640"
         }), /* @__PURE__ */ jsx("path", {
-          d: "M28.1271 29.9633L32.8108 35.8833C32.8734 35.9628 32.9532 36.027 33.0442 36.0711C33.1352 36.1153 33.2351 36.1382 33.3362 36.1382C33.4374 36.1382 33.5372 36.1153 33.6282 36.0711C33.7192 36.027 33.7991 35.9628 33.8617 35.8833L39.4762 28.7851C39.5389 28.7057 39.6187 28.6415 39.7097 28.5974C39.8007 28.5532 39.9005 28.5303 40.0017 28.5303C40.1028 28.5303 40.2027 28.5532 40.2937 28.5974C40.3847 28.6415 40.4645 28.7057 40.5271 28.7851L46.1381 35.8833C46.2007 35.9621 46.2803 36.0257 46.371 36.0695C46.4617 36.1132 46.561 36.1359 46.6617 36.1359C46.7624 36.1359 46.8617 36.1132 46.9524 36.0695C47.043 36.0257 47.1227 35.9621 47.1853 35.8833L51.8799 29.9633C51.9705 29.8516 52.0948 29.7721 52.2342 29.7365C52.3736 29.701 52.5208 29.7113 52.6538 29.766C52.7869 29.8207 52.8988 29.9169 52.9729 30.0402C53.0471 30.1635 53.0795 30.3074 53.0653 30.4506L51.1162 47.0688H28.8908L26.9381 30.4506C26.9212 30.3063 26.9523 30.1605 27.0266 30.0356C27.1009 29.9107 27.2141 29.8138 27.349 29.7597C27.4836 29.7051 27.6323 29.6957 27.7727 29.7331C27.9131 29.7705 28.0375 29.8526 28.1271 29.967V29.9633Z",
+          d: "M23.4865 23.8066L28.1702 29.7266C28.2328 29.806 28.3126 29.8702 28.4036 29.9144C28.4946 29.9585 28.5945 29.9815 28.6956 29.9815C28.7968 29.9815 28.8966 29.9585 28.9876 29.9144C29.0786 29.8702 29.1584 29.806 29.2211 29.7266L34.8356 22.6284C34.8982 22.549 34.9781 22.4848 35.0691 22.4406C35.1601 22.3965 35.2599 22.3735 35.3611 22.3735C35.4622 22.3735 35.5621 22.3965 35.6531 22.4406C35.7441 22.4848 35.8239 22.549 35.8865 22.6284L41.4974 29.7266C41.5601 29.8054 41.6397 29.869 41.7304 29.9127C41.821 29.9564 41.9204 29.9792 42.0211 29.9792C42.1217 29.9792 42.2211 29.9564 42.3117 29.9127C42.4024 29.869 42.482 29.8054 42.5447 29.7266L47.2392 23.8066C47.3299 23.6949 47.4541 23.6153 47.5936 23.5798C47.733 23.5442 47.8801 23.5546 48.0132 23.6093C48.1463 23.664 48.2582 23.7601 48.3323 23.8834C48.4064 24.0067 48.4388 24.1507 48.4247 24.2939L46.4756 40.912H24.2502L22.2974 24.2939C22.2806 24.1496 22.3117 24.0037 22.386 23.8789C22.4602 23.754 22.5735 23.657 22.7083 23.603C22.843 23.5483 22.9917 23.539 23.1321 23.5764C23.2725 23.6138 23.3969 23.6959 23.4865 23.8102V23.8066Z",
           fill: "#FFD79A"
         }), /* @__PURE__ */ jsx("path", {
-          d: "M29.9488 49.1782H50.0506C50.1894 49.1778 50.3269 49.2047 50.4553 49.2575C50.5837 49.3102 50.7003 49.3878 50.7987 49.4858C50.897 49.5838 50.975 49.7002 51.0282 49.8284C51.0814 49.9566 51.1088 50.094 51.1088 50.2328V51.4328C51.1088 52.0146 50.6361 52.4873 50.0506 52.4873H29.9488C29.81 52.4878 29.6725 52.4609 29.5441 52.4081C29.4158 52.3553 29.2991 52.2777 29.2008 52.1797C29.1025 52.0818 29.0245 51.9654 28.9712 51.8372C28.918 51.709 28.8906 51.5716 28.8906 51.4328V50.2328C28.8906 49.651 29.3634 49.1782 29.9488 49.1782Z",
+          d: "M25.3082 43.0215H45.41C45.5488 43.021 45.6863 43.0479 45.8147 43.1007C45.943 43.1535 46.0597 43.2311 46.158 43.3291C46.2563 43.427 46.3343 43.5435 46.3876 43.6716C46.4408 43.7998 46.4682 43.9372 46.4682 44.076V45.276C46.4682 45.8579 45.9955 46.3306 45.41 46.3306H25.3082C25.1694 46.3311 25.0319 46.3041 24.9035 46.2514C24.7751 46.1986 24.6585 46.121 24.5602 46.023C24.4618 45.925 24.3838 45.8086 24.3306 45.6804C24.2774 45.5523 24.25 45.4148 24.25 45.276V44.076C24.25 43.4942 24.7227 43.0215 25.3082 43.0215Z",
           fill: "#FFCE82"
         })]
       });
     case "silver":
       return /* @__PURE__ */ jsxs("svg", {
-        width: "60",
-        height: "60",
-        viewBox: "0 0 80 80",
-        fill: "none",
         xmlns: "http://www.w3.org/2000/svg",
+        width: "71",
+        height: "68",
+        viewBox: "0 0 71 68",
+        fill: "none",
         children: [/* @__PURE__ */ jsx("path", {
-          d: "M38.5396 69.531L31.5687 72.9128C30.7921 73.2911 29.8993 73.3544 29.0771 73.0894C28.255 72.8244 27.5672 72.2516 27.1578 71.491L23.5214 64.6874C23.2819 64.2411 22.944 63.8554 22.5332 63.5592C22.1224 63.2631 21.6495 63.0644 21.1505 62.9783L13.5141 61.651C12.6641 61.5078 11.9035 61.0386 11.3941 60.3432C10.8848 59.6477 10.6669 58.781 10.7868 57.9274L11.8778 50.3055C11.9479 49.806 11.9024 49.2971 11.7448 48.8179C11.5872 48.3388 11.3216 47.9022 10.9687 47.5419L5.57957 42.0074C4.97768 41.3924 4.64063 40.5661 4.64062 39.7055C4.64062 38.845 4.97768 38.0187 5.57957 37.4037L10.9723 31.8692C11.3242 31.5084 11.5886 31.0715 11.7449 30.5923C11.9013 30.1132 11.9455 29.6045 11.8741 29.1055L10.7868 21.4801C10.6669 20.6265 10.8848 19.7597 11.3941 19.0643C11.9035 18.3689 12.6641 17.8996 13.5141 17.7565L21.1541 16.4292C21.6531 16.343 22.126 16.1444 22.5368 15.8482C22.9476 15.5521 23.2856 15.1663 23.525 14.7201L27.1614 7.92009C27.5702 7.15977 28.2571 6.5869 29.0784 6.32125C29.8998 6.05559 30.792 6.11772 31.5687 6.49464L38.5396 9.87646C39.4596 10.3237 40.5396 10.3237 41.4632 9.87646L48.4341 6.49464C49.2107 6.11633 50.1035 6.05306 50.9256 6.31808C51.7478 6.58309 52.4356 7.15585 52.845 7.91646L56.4814 14.7201C56.7209 15.1663 57.0588 15.5521 57.4696 15.8482C57.8804 16.1444 58.3533 16.343 58.8523 16.4292L66.4887 17.7565C67.3387 17.8996 68.0993 18.3689 68.6087 19.0643C69.118 19.7597 69.3359 20.6265 69.2159 21.4801L68.125 29.1019C68.0549 29.6014 68.1004 30.1104 68.258 30.5895C68.4156 31.0687 68.6811 31.5052 69.0341 31.8655L74.4232 37.4001C75.0251 38.0151 75.3622 38.8414 75.3622 39.7019C75.3622 40.5624 75.0251 41.3887 74.4232 42.0037L69.0305 47.5383C68.6786 47.8991 68.4142 48.336 68.2579 48.8151C68.1015 49.2943 68.0573 49.803 68.1287 50.3019L69.2159 57.9237C69.3359 58.7774 69.118 59.6441 68.6087 60.3395C68.0993 61.035 67.3387 61.5042 66.4887 61.6474L58.8523 62.9783C58.3533 63.0644 57.8804 63.2631 57.4696 63.5592C57.0588 63.8554 56.7209 64.2411 56.4814 64.6874L52.845 71.4874C52.4356 71.4868 52.0284 71.5654 51.6434 71.7196C51.2584 71.8739 50.9084 72.1009 50.6133 72.3875C50.3181 72.6742 50.0842 73.0148 49.9248 73.3897C49.7654 73.7646 49.6836 74.1664 49.6836 74.5721V78.0818C49.6836 79.7836 48.3005 81.1666 46.5987 81.1666H27.1578L23.5214 64.6874Z",
-          fill: "#F0F0F0"
+          d: "M33.899 63.3743L26.928 66.7561C26.1515 67.1344 25.2587 67.1977 24.4365 66.9326C23.6144 66.6676 22.9266 66.0949 22.5171 65.3343L18.8808 58.5306C18.6413 58.0844 18.3033 57.6986 17.8925 57.4025C17.4817 57.1064 17.0089 56.9077 16.5099 56.8215L8.8735 55.4943C8.02346 55.3511 7.26284 54.8819 6.75349 54.1864C6.24414 53.491 6.02626 52.6242 6.14622 51.7706L7.23713 44.1488C7.30727 43.6493 7.26178 43.1404 7.10417 42.6612C6.94655 42.1821 6.68102 41.7455 6.32804 41.3852L0.938949 35.8506C0.337058 35.2356 0 34.4093 0 33.5488C0 32.6883 0.337058 31.862 0.938949 31.247L6.33168 25.7124C6.6836 25.3516 6.94793 24.9148 7.10429 24.4356C7.26064 23.9564 7.30485 23.4478 7.23349 22.9488L6.14622 15.3234C6.02626 14.4697 6.24414 13.603 6.75349 12.9075C7.26284 12.2121 8.02346 11.7429 8.8735 11.5997L16.5135 10.2724C17.0125 10.1863 17.4854 9.98762 17.8962 9.69149C18.307 9.39537 18.6449 9.00956 18.8844 8.56335L22.5208 1.76335C22.9296 1.00303 23.6164 0.430162 24.4378 0.164508C25.2592 -0.101147 26.1514 -0.0390203 26.928 0.337899L33.899 3.71972C34.819 4.16699 35.899 4.16699 36.8226 3.71972L43.7935 0.337899C44.5701 -0.0404101 45.4629 -0.103678 46.285 0.161337C47.1072 0.426352 47.795 0.999107 48.2044 1.75972L51.8408 8.56335C52.0802 9.00956 52.4182 9.39537 52.829 9.69149C53.2398 9.98762 53.7127 10.1863 54.2117 10.2724L61.848 11.5997C62.6981 11.7429 63.4587 12.2121 63.9681 12.9075C64.4774 13.603 64.6953 14.4697 64.5753 15.3234L63.4844 22.9452C63.4143 23.4447 63.4598 23.9536 63.6174 24.4328C63.775 24.9119 64.0405 25.3485 64.3935 25.7088L69.7826 31.2434C70.3845 31.8584 70.7215 32.6846 70.7215 33.5452C70.7215 34.4057 70.3845 35.232 69.7826 35.847L64.3899 41.3815C64.0379 41.7424 63.7736 42.1792 63.6173 42.6584C63.4609 43.1375 63.4167 43.6462 63.488 44.1452L64.5753 51.767C64.6953 52.6206 64.4774 53.4874 63.9681 54.1828C63.4587 54.8782 62.6981 55.3474 61.848 55.4906L54.2117 56.8215C53.7127 56.9077 53.2398 57.1064 52.829 57.4025C52.4182 57.6986 52.0802 58.0844 51.8408 58.5306L48.2044 65.3306C47.795 66.0912 47.1072 66.664 46.285 66.929C45.4629 67.194 44.5701 67.1308 43.7935 66.7524L36.8226 63.3706C36.3666 63.1504 35.8667 63.0363 35.3604 63.037C34.854 63.0376 34.3544 63.1529 33.899 63.3743Z",
+          fill: "#D4D4D4"
         }), /* @__PURE__ */ jsx("path", {
-          d: "M40 64.5199C26.1927 64.5199 15 53.4072 15 39.7054C15 25.9963 26.1927 14.8872 40 14.8872C53.8073 14.8872 65 25.9999 65 39.7054C65 53.4072 53.8073 64.5199 40 64.5199ZM40 61.2108C51.9636 61.2108 61.6655 51.5818 61.6655 39.7054C61.6655 27.8254 51.9673 18.1963 40 18.1963C28.0364 18.1963 18.3345 27.8254 18.3345 39.7054C18.3345 51.5818 28.0327 61.2108 40 61.2108Z",
+          d: "M35.3594 58.3632C21.5521 58.3632 10.3594 47.2505 10.3594 33.5487C10.3594 19.8396 21.5521 8.73047 35.3594 8.73047C49.1666 8.73047 60.3594 19.8432 60.3594 33.5487C60.3594 47.2505 49.1666 58.3632 35.3594 58.3632ZM35.3594 55.0541C47.323 55.0541 57.0248 45.425 57.0248 33.5487C57.0248 21.6687 47.3266 12.0396 35.3594 12.0396C23.3957 12.0396 13.6939 21.6687 13.6939 33.5487C13.6939 45.425 23.3921 55.0541 35.3594 55.0541Z",
           fill: "#C7C5C5"
         }), /* @__PURE__ */ jsx("path", {
-          d: "M28.1271 29.9633L32.8108 35.8833C32.8734 35.9628 32.9532 36.027 33.0442 36.0711C33.1352 36.1153 33.2351 36.1382 33.3362 36.1382C33.4374 36.1382 33.5372 36.1153 33.6282 36.0711C33.7192 36.027 33.7991 35.9628 33.8617 35.8833L39.4762 28.7851C39.5389 28.7057 39.6187 28.6415 39.7097 28.5974C39.8007 28.5532 39.9005 28.5303 40.0017 28.5303C40.1028 28.5303 40.2027 28.5532 40.2937 28.5974C40.3847 28.6415 40.4645 28.7057 40.5271 28.7851L46.1381 35.8833C46.2007 35.9621 46.2803 36.0257 46.371 36.0695C46.4617 36.1132 46.561 36.1359 46.6617 36.1359C46.7624 36.1359 46.8617 36.1132 46.9524 36.0695C47.043 36.0257 47.1227 35.9621 47.1853 35.8833L51.8799 29.9633C51.9705 29.8516 52.0948 29.7721 52.2342 29.7365C52.3736 29.701 52.5208 29.7113 52.6538 29.766C52.7869 29.8207 52.8988 29.9169 52.9729 30.0402C53.0471 30.1635 53.0795 30.3074 53.0653 30.4506L51.1162 47.0688H28.8908L26.9381 30.4506C26.9212 30.3063 26.9523 30.1605 27.0266 30.0356C27.1009 29.9107 27.2141 29.8138 27.349 29.7597C27.4836 29.7051 27.6323 29.6957 27.7727 29.7331C27.9131 29.7705 28.0375 29.8526 28.1271 29.967V29.9633Z",
+          d: "M23.4865 23.8066L28.1702 29.7266C28.2328 29.806 28.3126 29.8702 28.4036 29.9144C28.4946 29.9585 28.5945 29.9815 28.6956 29.9815C28.7968 29.9815 28.8966 29.9585 28.9876 29.9144C29.0786 29.8702 29.1584 29.806 29.2211 29.7266L34.8356 22.6284C34.8982 22.549 34.9781 22.4848 35.0691 22.4406C35.1601 22.3965 35.2599 22.3735 35.3611 22.3735C35.4622 22.3735 35.5621 22.3965 35.6531 22.4406C35.7441 22.4848 35.8239 22.549 35.8865 22.6284L41.4974 29.7266C41.5601 29.8054 41.6397 29.869 41.7304 29.9127C41.821 29.9564 41.9204 29.9792 42.0211 29.9792C42.1217 29.9792 42.2211 29.9564 42.3117 29.9127C42.4024 29.869 42.482 29.8054 42.5447 29.7266L47.2392 23.8066C47.3299 23.6949 47.4541 23.6153 47.5936 23.5798C47.733 23.5442 47.8801 23.5546 48.0132 23.6093C48.1463 23.664 48.2582 23.7601 48.3323 23.8834C48.4064 24.0067 48.4388 24.1507 48.4247 24.2939L46.4756 40.912H24.2502L22.2974 24.2939C22.2806 24.1496 22.3117 24.0037 22.386 23.8789C22.4602 23.754 22.5735 23.657 22.7083 23.603C22.843 23.5483 22.9917 23.539 23.1321 23.5764C23.2725 23.6138 23.3969 23.6959 23.4865 23.8102V23.8066Z",
           fill: "#F0F0F0"
         }), /* @__PURE__ */ jsx("path", {
-          d: "M29.9488 49.1782H50.0506C50.1894 49.1778 50.3269 49.2047 50.4553 49.2575C50.5837 49.3102 50.7003 49.3878 50.7987 49.4858C50.897 49.5838 50.975 49.7002 51.0282 49.8284C51.0814 49.9566 51.1088 50.094 51.1088 50.2328V51.4328C51.1088 52.0146 50.6361 52.4873 50.0506 52.4873H29.9488C29.81 52.4878 29.6725 52.4609 29.5441 52.4081C29.4158 52.3553 29.2991 52.2777 29.2008 52.1797C29.1025 52.0818 29.0245 51.9654 28.9712 51.8372C28.918 51.709 28.8906 51.5716 28.8906 51.4328V50.2328C28.8906 49.651 29.3634 49.1782 29.9488 49.1782Z",
+          d: "M25.3082 43.0215H45.41C45.5488 43.021 45.6863 43.0479 45.8147 43.1007C45.943 43.1535 46.0597 43.2311 46.158 43.3291C46.2563 43.427 46.3343 43.5435 46.3876 43.6716C46.4408 43.7998 46.4682 43.9372 46.4682 44.076V45.276C46.4682 45.8579 45.9955 46.3306 45.41 46.3306H25.3082C25.1694 46.3311 25.0319 46.3041 24.9035 46.2514C24.7751 46.1986 24.6585 46.121 24.5602 46.023C24.4618 45.925 24.3838 45.8086 24.3306 45.6804C24.2774 45.5523 24.25 45.4148 24.25 45.276V44.076C24.25 43.4942 24.7227 43.0215 25.3082 43.0215Z",
           fill: "#EAEAEA"
         })]
       });
     case "gold":
       return /* @__PURE__ */ jsxs("svg", {
-        width: "60",
-        height: "60",
-        viewBox: "0 0 80 80",
-        fill: "none",
         xmlns: "http://www.w3.org/2000/svg",
+        width: "71",
+        height: "68",
+        viewBox: "0 0 71 68",
+        fill: "none",
         children: [/* @__PURE__ */ jsx("path", {
-          d: "M38.5396 69.531L31.5687 72.9128C30.7921 73.2911 29.8993 73.3544 29.0771 73.0894C28.255 72.8244 27.5672 72.2516 27.1578 71.491L23.5214 64.6874C23.2819 64.2411 22.944 63.8554 22.5332 63.5592C22.1224 63.2631 21.6495 63.0644 21.1505 62.9783L13.5141 61.651C12.6641 61.5078 11.9035 61.0386 11.3941 60.3432C10.8848 59.6477 10.6669 58.781 10.7868 57.9274L11.8778 50.3055C11.9479 49.806 11.9024 49.2971 11.7448 48.8179C11.5872 48.3388 11.3216 47.9022 10.9687 47.5419L5.57957 42.0074C4.97768 41.3924 4.64063 40.5661 4.64062 39.7055C4.64062 38.845 4.97768 38.0187 5.57957 37.4037L10.9723 31.8692C11.3242 31.5084 11.5886 31.0715 11.7449 30.5923C11.9013 30.1132 11.9455 29.6045 11.8741 29.1055L10.7868 21.4801C10.6669 20.6265 10.8848 19.7597 11.3941 19.0643C11.9035 18.3689 12.6641 17.8996 13.5141 17.7565L21.1541 16.4292C21.6531 16.343 22.126 16.1444 22.5368 15.8482C22.9476 15.5521 23.2856 15.1663 23.525 14.7201L27.1614 7.92009C27.5702 7.15977 28.2571 6.5869 29.0784 6.32125C29.8998 6.05559 30.792 6.11772 31.5687 6.49464L38.5396 9.87646C39.4596 10.3237 40.5396 10.3237 41.4632 9.87646L48.4341 6.49464C49.2107 6.11633 50.1035 6.05306 50.9256 6.31808C51.7478 6.58309 52.4356 7.15585 52.845 7.91646L56.4814 14.7201C56.7209 15.1663 57.0588 15.5521 57.4696 15.8482C57.8804 16.1444 58.3533 16.343 58.8523 16.4292L66.4887 17.7565C67.3387 17.8996 68.0993 18.3689 68.6087 19.0643C69.118 19.7597 69.3359 20.6265 69.2159 21.4801L68.125 29.1019C68.0549 29.6014 68.1004 30.1104 68.258 30.5895C68.4156 31.0687 68.6811 31.5052 69.0341 31.8655L74.4232 37.4001C75.0251 38.0151 75.3622 38.8414 75.3622 39.7019C75.3622 40.5624 75.0251 41.3887 74.4232 42.0037L69.0305 47.5383C68.6786 47.8991 68.4142 48.336 68.2579 48.8151C68.1015 49.2943 68.0573 49.803 68.1287 50.3019L69.2159 57.9237C69.3359 58.7774 69.118 59.6441 68.6087 60.3395C68.0993 61.035 67.3387 61.5042 66.4887 61.6474L58.8523 62.9783C58.3533 63.0644 57.8804 63.2631 57.4696 63.5592C57.0588 63.8554 56.7209 64.2411 56.4814 64.6874L52.845 71.4874C52.4356 71.4868 52.0284 71.5654 51.6434 71.7196C51.2584 71.8739 50.9084 72.1009 50.6133 72.3875C50.3181 72.6742 50.0842 73.0148 49.9248 73.3897C49.7654 73.7646 49.6836 74.1664 49.6836 74.5721V78.0818C49.6836 79.7836 48.3005 81.1666 46.5987 81.1666H27.1578L23.5214 64.6874Z",
-          fill: "#F0F0F0"
+          d: "M33.899 63.3743L26.928 66.7561C26.1515 67.1344 25.2587 67.1977 24.4365 66.9326C23.6144 66.6676 22.9266 66.0949 22.5171 65.3343L18.8808 58.5306C18.6413 58.0844 18.3033 57.6986 17.8925 57.4025C17.4817 57.1064 17.0089 56.9077 16.5099 56.8215L8.8735 55.4943C8.02346 55.3511 7.26284 54.8819 6.75349 54.1864C6.24414 53.491 6.02626 52.6242 6.14622 51.7706L7.23713 44.1488C7.30727 43.6493 7.26178 43.1404 7.10417 42.6612C6.94655 42.1821 6.68102 41.7455 6.32804 41.3852L0.938949 35.8506C0.337058 35.2356 0 34.4093 0 33.5488C0 32.6883 0.337058 31.862 0.938949 31.247L6.33168 25.7124C6.6836 25.3516 6.94793 24.9148 7.10429 24.4356C7.26064 23.9564 7.30485 23.4478 7.23349 22.9488L6.14622 15.3234C6.02626 14.4697 6.24414 13.603 6.75349 12.9075C7.26284 12.2121 8.02346 11.7429 8.8735 11.5997L16.5135 10.2724C17.0125 10.1863 17.4854 9.98762 17.8962 9.69149C18.307 9.39537 18.6449 9.00956 18.8844 8.56335L22.5208 1.76335C22.9296 1.00303 23.6164 0.430162 24.4378 0.164508C25.2592 -0.101147 26.1514 -0.0390203 26.928 0.337899L33.899 3.71972C34.819 4.16699 35.899 4.16699 36.8226 3.71972L43.7935 0.337899C44.5701 -0.0404101 45.4629 -0.103678 46.285 0.161337C47.1072 0.426352 47.795 0.999107 48.2044 1.75972L51.8408 8.56335C52.0802 9.00956 52.4182 9.39537 52.829 9.69149C53.2398 9.98762 53.7127 10.1863 54.2117 10.2724L61.848 11.5997C62.6981 11.7429 63.4587 12.2121 63.9681 12.9075C64.4774 13.603 64.6953 14.4697 64.5753 15.3234L63.4844 22.9452C63.4143 23.4447 63.4598 23.9536 63.6174 24.4328C63.775 24.9119 64.0405 25.3485 64.3935 25.7088L69.7826 31.2434C70.3845 31.8584 70.7215 32.6846 70.7215 33.5452C70.7215 34.4057 70.3845 35.232 69.7826 35.847L64.3899 41.3815C64.0379 41.7424 63.7736 42.1792 63.6173 42.6584C63.4609 43.1375 63.4167 43.6462 63.488 44.1452L64.5753 51.767C64.6953 52.6206 64.4774 53.4874 63.9681 54.1828C63.4587 54.8782 62.6981 55.3474 61.848 55.4906L54.2117 56.8215C53.7127 56.9077 53.2398 57.1064 52.829 57.4025C52.4182 57.6986 52.0802 58.0844 51.8408 58.5306L48.2044 65.3306C47.795 66.0912 47.1072 66.664 46.285 66.929C45.4629 67.194 44.5701 67.1308 43.7935 66.7524L36.8226 63.3706C36.3666 63.1504 35.8667 63.0363 35.3604 63.037C34.854 63.0376 34.3544 63.1529 33.899 63.3743Z",
+          fill: "#F5CF41"
         }), /* @__PURE__ */ jsx("path", {
-          d: "M40 64.5199C26.1927 64.5199 15 53.4072 15 39.7054C15 25.9963 26.1927 14.8872 40 14.8872C53.8073 14.8872 65 25.9999 65 39.7054C65 53.4072 53.8073 64.5199 40 64.5199ZM40 61.2108C51.9636 61.2108 61.6655 51.5818 61.6655 39.7054C61.6655 27.8254 51.9673 18.1963 40 18.1963C28.0364 18.1963 18.3345 27.8254 18.3345 39.7054C18.3345 51.5818 28.0327 61.2108 40 61.2108Z",
+          d: "M35.3594 58.3632C21.5521 58.3632 10.3594 47.2505 10.3594 33.5487C10.3594 19.8396 21.5521 8.73047 35.3594 8.73047C49.1666 8.73047 60.3594 19.8432 60.3594 33.5487C60.3594 47.2505 49.1666 58.3632 35.3594 58.3632ZM35.3594 55.0541C47.323 55.0541 57.0248 45.425 57.0248 33.5487C57.0248 21.6687 47.3266 12.0396 35.3594 12.0396C23.3957 12.0396 13.6939 21.6687 13.6939 33.5487C13.6939 45.425 23.3921 55.0541 35.3594 55.0541Z",
           fill: "#EEC437"
         }), /* @__PURE__ */ jsx("path", {
-          d: "M28.1271 29.9633L32.8108 35.8833C32.8734 35.9628 32.9532 36.027 33.0442 36.0711C33.1352 36.1153 33.2351 36.1382 33.3362 36.1382C33.4374 36.1382 33.5372 36.1153 33.6282 36.0711C33.7192 36.027 33.7991 35.9628 33.8617 35.8833L39.4762 28.7851C39.5389 28.7057 39.6187 28.6415 39.7097 28.5974C39.8007 28.5532 39.9005 28.5303 40.0017 28.5303C40.1028 28.5303 40.2027 28.5532 40.2937 28.5974C40.3847 28.6415 40.4645 28.7057 40.5271 28.7851L46.1381 35.8833C46.2007 35.9621 46.2803 36.0257 46.371 36.0695C46.4617 36.1132 46.561 36.1359 46.6617 36.1359C46.7624 36.1359 46.8617 36.1132 46.9524 36.0695C47.043 36.0257 47.1227 35.9621 47.1853 35.8833L51.8799 29.9633C51.9705 29.8516 52.0948 29.7721 52.2342 29.7365C52.3736 29.701 52.5208 29.7113 52.6538 29.766C52.7869 29.8207 52.8988 29.9169 52.9729 30.0402C53.0471 30.1635 53.0795 30.3074 53.0653 30.4506L51.1162 47.0688H28.8908L26.9381 30.4506C26.9212 30.3063 26.9523 30.1605 27.0266 30.0356C27.1009 29.9107 27.2141 29.8138 27.349 29.7597C27.4836 29.7051 27.6323 29.6957 27.7727 29.7331C27.9131 29.7705 28.0375 29.8526 28.1271 29.967V29.9633Z",
+          d: "M23.4865 23.8066L28.1702 29.7266C28.2328 29.806 28.3126 29.8702 28.4036 29.9144C28.4946 29.9585 28.5945 29.9815 28.6956 29.9815C28.7968 29.9815 28.8966 29.9585 28.9876 29.9144C29.0786 29.8702 29.1584 29.806 29.2211 29.7266L34.8356 22.6284C34.8982 22.549 34.9781 22.4848 35.0691 22.4406C35.1601 22.3965 35.2599 22.3735 35.3611 22.3735C35.4622 22.3735 35.5621 22.3965 35.6531 22.4406C35.7441 22.4848 35.8239 22.549 35.8865 22.6284L41.4974 29.7266C41.5601 29.8054 41.6397 29.869 41.7304 29.9127C41.821 29.9564 41.9204 29.9792 42.0211 29.9792C42.1217 29.9792 42.2211 29.9564 42.3117 29.9127C42.4024 29.869 42.482 29.8054 42.5447 29.7266L47.2392 23.8066C47.3299 23.6949 47.4541 23.6153 47.5936 23.5798C47.733 23.5442 47.8801 23.5546 48.0132 23.6093C48.1463 23.664 48.2582 23.7601 48.3323 23.8834C48.4064 24.0067 48.4388 24.1507 48.4247 24.2939L46.4756 40.912H24.2502L22.2974 24.2939C22.2806 24.1496 22.3117 24.0037 22.386 23.8789C22.4602 23.754 22.5735 23.657 22.7083 23.603C22.843 23.5483 22.9917 23.539 23.1321 23.5764C23.2725 23.6138 23.3969 23.6959 23.4865 23.8102V23.8066Z",
           fill: "#FFF2A0"
         }), /* @__PURE__ */ jsx("path", {
-          d: "M29.9488 49.1782H50.0506C50.1894 49.1778 50.3269 49.2047 50.4553 49.2575C50.5837 49.3102 50.7003 49.3878 50.7987 49.4858C50.897 49.5838 50.975 49.7002 51.0282 49.8284C51.0814 49.9566 51.1088 50.094 51.1088 50.2328V51.4328C51.1088 52.0146 50.6361 52.4873 50.0506 52.4873H29.9488C29.81 52.4878 29.6725 52.4609 29.5441 52.4081C29.4158 52.3553 29.2991 52.2777 29.2008 52.1797C29.1025 52.0818 29.0245 51.9654 28.9712 51.8372C28.918 51.709 28.8906 51.5716 28.8906 51.4328V50.2328C28.8906 49.651 29.3634 49.1782 29.9488 49.1782Z",
+          d: "M25.3082 43.0215H45.41C45.5488 43.021 45.6863 43.0479 45.8147 43.1007C45.943 43.1535 46.0597 43.2311 46.158 43.3291C46.2563 43.427 46.3343 43.5435 46.3876 43.6716C46.4408 43.7998 46.4682 43.9372 46.4682 44.076V45.276C46.4682 45.8579 45.9955 46.3306 45.41 46.3306H25.3082C25.1694 46.3311 25.0319 46.3041 24.9035 46.2514C24.7751 46.1986 24.6585 46.121 24.5602 46.023C24.4618 45.925 24.3838 45.8086 24.3306 45.6804C24.2774 45.5523 24.25 45.4148 24.25 45.276V44.076C24.25 43.4942 24.7227 43.0215 25.3082 43.0215Z",
           fill: "#FBE975"
         })]
       });
@@ -4089,7 +4716,7 @@ const app_vip_tier_$id = UNSAFE_withComponentProps(function VipTierDetail() {
     })]
   });
 });
-const route18 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route21 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   action: action$4,
   default: app_vip_tier_$id,
@@ -5242,6 +5869,11 @@ const action$3 = async ({
     key: "points_name",
     type: "single_line_text_field",
     value: payload.pointsName
+  }, {
+    namespace: "loyalty",
+    key: "discount_code_prefix",
+    type: "single_line_text_field",
+    value: payload.discountCodePrefix || "LOV"
   }];
   const shopData = await admin.graphql(`{ shop { id } }`);
   const shopJson = await shopData.json();
@@ -5551,7 +6183,7 @@ const app_additional = UNSAFE_withComponentProps(function ProgramSetting() {
     })
   });
 });
-const route19 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route22 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   action: action$3,
   default: app_additional,
@@ -5849,6 +6481,48 @@ const action$2 = async ({
       ok: true
     };
   }
+  if (intent === "reset_tasks") {
+    const id = formData.get("id");
+    await prisma.pointTransaction.deleteMany({
+      where: {
+        customerId: id,
+        shop,
+        type: "EARN",
+        description: {
+          not: "PLACE_ORDER"
+        }
+      }
+    });
+    const recentActivity = await prisma.pointTransaction.findMany({
+      where: {
+        customerId: id
+      },
+      orderBy: {
+        createdAt: "desc"
+      },
+      take: 10
+    });
+    await admin.graphql(`#graphql
+      mutation metafieldsSet($metafields: [MetafieldsSetInput!]!) {
+        metafieldsSet(metafields: $metafields) {
+          metafields { id }
+          userErrors { field message }
+        }
+      }`, {
+      variables: {
+        metafields: [{
+          ownerId: id,
+          namespace: "loyalty",
+          key: "activity",
+          type: "json",
+          value: JSON.stringify(recentActivity)
+        }]
+      }
+    });
+    return {
+      ok: true
+    };
+  }
   return {
     ok: false
   };
@@ -5963,6 +6637,20 @@ const app_customers = UNSAFE_withComponentProps(function Customers({
           variant: "plain",
           onClick: () => setEditingId(null),
           children: "Cancel"
+        }), /* @__PURE__ */ jsx(Button, {
+          size: "slim",
+          variant: "plain",
+          tone: "critical",
+          onClick: () => {
+            const fd = new FormData();
+            fd.append("intent", "reset_tasks");
+            fd.append("id", id);
+            submit(fd, {
+              method: "post"
+            });
+            setEditingId(null);
+          },
+          children: "Reset Tasks"
         })]
       }) : /* @__PURE__ */ jsx(Button, {
         size: "slim",
@@ -6086,7 +6774,7 @@ const app_customers = UNSAFE_withComponentProps(function Customers({
     })
   });
 });
-const route20 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route23 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   action: action$2,
   default: app_customers,
@@ -6155,6 +6843,33 @@ async function action$1({
       shareEmail,
       emailSubject,
       shareMessage
+    }
+  });
+  const {
+    admin
+  } = await authenticate.admin(request);
+  const shopResponse = await admin.graphql(`{ shop { id } }`);
+  const shopData = await shopResponse.json();
+  const shopId = shopData.data.shop.id;
+  const referralSettingsJson = {
+    status,
+    friendReward: friendReward ? JSON.parse(friendReward) : null,
+    referrerReward: referrerReward ? JSON.parse(referrerReward) : null
+  };
+  await admin.graphql(`#graphql
+    mutation metafieldsSet($metafields: [MetafieldsSetInput!]!) {
+      metafieldsSet(metafields: $metafields) {
+        userErrors { field message }
+      }
+    }`, {
+    variables: {
+      metafields: [{
+        ownerId: shopId,
+        namespace: "loyalty",
+        key: "referral_setting",
+        type: "json",
+        value: JSON.stringify(referralSettingsJson)
+      }]
     }
   });
   return data({
@@ -6521,6 +7236,7 @@ const app_referrals = UNSAFE_withComponentProps(function Referrals() {
                 variant: "primary",
                 size: "slim",
                 tone: "critical",
+                onClick: handleSave,
                 children: "Next"
               })]
             })]
@@ -6837,7 +7553,7 @@ const app_referrals = UNSAFE_withComponentProps(function Referrals() {
     })]
   });
 });
-const route21 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route24 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   action: action$1,
   default: app_referrals,
@@ -7160,7 +7876,7 @@ const app_translate = UNSAFE_withComponentProps(function TranslateRules() {
     })
   });
 });
-const route22 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route25 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   action,
   default: app_translate,
@@ -7483,12 +8199,12 @@ const app__index = UNSAFE_withComponentProps(function Index() {
     })
   });
 });
-const route24 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route27 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: app__index,
   loader
 }, Symbol.toStringTag, { value: "Module" }));
-const serverManifest = { "entry": { "module": "/assets/entry.client-D4vA6opM.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/index-COdEg8ya.js"], "css": [] }, "routes": { "root": { "id": "root", "parentId": void 0, "path": "", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/root-BzoOIRlu.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.customer.$customerId.birthday": { "id": "routes/api.customer.$customerId.birthday", "parentId": "root", "path": "api/customer/:customerId/birthday", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.customer._customerId.birthday-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.customer.$customerId.points": { "id": "routes/api.customer.$customerId.points", "parentId": "root", "path": "api/customer/:customerId/points", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.customer._customerId.points-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/webhooks.app.scopes_update": { "id": "routes/webhooks.app.scopes_update", "parentId": "root", "path": "webhooks/app/scopes_update", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/webhooks.app.scopes_update-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.activity.$customerId": { "id": "routes/api.activity.$customerId", "parentId": "root", "path": "api/activity/:customerId", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.activity._customerId-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/webhooks.app.uninstalled": { "id": "routes/webhooks.app.uninstalled", "parentId": "root", "path": "webhooks/app/uninstalled", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/webhooks.app.uninstalled-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.redeem": { "id": "routes/api.redeem", "parentId": "root", "path": "api/redeem", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.redeem-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/auth.login": { "id": "routes/auth.login", "parentId": "root", "path": "auth/login", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/route-CU1K0VKo.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/AppProxyProvider-mr3TeswU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.earn": { "id": "routes/api.earn", "parentId": "root", "path": "api/earn", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.earn-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/auth.$": { "id": "routes/auth.$", "parentId": "root", "path": "auth/*", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/auth._-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/_index": { "id": "routes/_index", "parentId": "root", "path": void 0, "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/route-kDs284GS.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js"], "css": ["/assets/route-CNPfFM0M.css"], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app": { "id": "routes/app", "parentId": "root", "path": "app", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": true, "module": "/assets/app-Ft4cWu6e.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/AppProxyProvider-mr3TeswU.js", "/assets/context-285q3iCf.js", "/assets/context-FQ3VCDHc.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.customize_storefront": { "id": "routes/app.customize_storefront", "parentId": "routes/app", "path": "customize_storefront", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.customize_storefront-DTZPCMx5.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Modal-BVfGg16s.js", "/assets/Banner-SQgrMKGI.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/context-FQ3VCDHc.js", "/assets/CSSTransition-TFnJAlww.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.product_earning": { "id": "routes/app.product_earning", "parentId": "routes/app", "path": "product_earning", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.product_earning-8W6hd8XX.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Layout-BVQtIpaO.js", "/assets/Banner-SQgrMKGI.js", "/assets/Checkbox-D4J3cGmY.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.vip_tier._index": { "id": "routes/app.vip_tier._index", "parentId": "routes/app", "path": "vip_tier", "index": true, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.vip_tier._index-DcQhf3rQ.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/ProgressBar-DIPmKD7o.js", "/assets/Layout-BVQtIpaO.js", "/assets/Divider-CX89IqhK.js", "/assets/Select-DC8P3icl.js", "/assets/RadioButton-CcuZQGat.js", "/assets/Checkbox-D4J3cGmY.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/CSSTransition-TFnJAlww.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.dedicated_page": { "id": "routes/app.dedicated_page", "parentId": "routes/app", "path": "dedicated_page", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.dedicated_page-CfXsq3iE.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Layout-BVQtIpaO.js", "/assets/Select-DC8P3icl.js", "/assets/Divider-CX89IqhK.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.general_style": { "id": "routes/app.general_style", "parentId": "routes/app", "path": "general_style", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.general_style-DQqpfd-t.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Layout-BVQtIpaO.js", "/assets/XIcon.svg-Db1GG-xU.js", "/assets/Divider-CX89IqhK.js", "/assets/ColorPicker-C7dZzXJ9.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.cart_loyalty": { "id": "routes/app.cart_loyalty", "parentId": "routes/app", "path": "cart_loyalty", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.cart_loyalty-DbfQlwCq.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Layout-BVQtIpaO.js", "/assets/Checkbox-D4J3cGmY.js", "/assets/Select-DC8P3icl.js", "/assets/Banner-SQgrMKGI.js", "/assets/XIcon.svg-Db1GG-xU.js", "/assets/Divider-CX89IqhK.js", "/assets/ColorPicker-C7dZzXJ9.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.vip_tier.$id": { "id": "routes/app.vip_tier.$id", "parentId": "routes/app", "path": "vip_tier/:id", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.vip_tier._id-DiHbCtS7.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Image-D-ONbjpx.js", "/assets/context-285q3iCf.js", "/assets/Layout-BVQtIpaO.js", "/assets/RadioButton-CcuZQGat.js", "/assets/DeleteIcon.svg-DrqWd7wV.js", "/assets/Modal-BVfGg16s.js", "/assets/Select-DC8P3icl.js", "/assets/Divider-CX89IqhK.js", "/assets/Checkbox-D4J3cGmY.js", "/assets/index-COdEg8ya.js", "/assets/context-FQ3VCDHc.js", "/assets/CSSTransition-TFnJAlww.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.additional": { "id": "routes/app.additional", "parentId": "routes/app", "path": "additional", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.additional-CbyOWMSQ.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Modal-BVfGg16s.js", "/assets/FormLayout-D2gdGFo8.js", "/assets/Banner-SQgrMKGI.js", "/assets/Select-DC8P3icl.js", "/assets/Checkbox-D4J3cGmY.js", "/assets/RadioButton-CcuZQGat.js", "/assets/LegacyStack-_d49YG6F.js", "/assets/ProgressBar-DIPmKD7o.js", "/assets/Layout-BVQtIpaO.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/context-FQ3VCDHc.js", "/assets/CSSTransition-TFnJAlww.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.customers": { "id": "routes/app.customers", "parentId": "routes/app", "path": "customers", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.customers-D0pwTkP-.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/context-285q3iCf.js", "/assets/Page-Bak2VvDu.js", "/assets/Checkbox-D4J3cGmY.js", "/assets/LegacyStack-_d49YG6F.js", "/assets/Image-D-ONbjpx.js", "/assets/Select-DC8P3icl.js", "/assets/ProgressBar-DIPmKD7o.js", "/assets/Layout-BVQtIpaO.js", "/assets/index-COdEg8ya.js", "/assets/CSSTransition-TFnJAlww.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.referrals": { "id": "routes/app.referrals", "parentId": "routes/app", "path": "referrals", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.referrals-DOW36WJ5.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/ProgressBar-DIPmKD7o.js", "/assets/Layout-BVQtIpaO.js", "/assets/DeleteIcon.svg-DrqWd7wV.js", "/assets/Select-DC8P3icl.js", "/assets/RadioButton-CcuZQGat.js", "/assets/Checkbox-D4J3cGmY.js", "/assets/Modal-BVfGg16s.js", "/assets/Divider-CX89IqhK.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/CSSTransition-TFnJAlww.js", "/assets/context-FQ3VCDHc.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.translate": { "id": "routes/app.translate", "parentId": "routes/app", "path": "translate", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.translate-BPBB63AQ.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Layout-BVQtIpaO.js", "/assets/Select-DC8P3icl.js", "/assets/Banner-SQgrMKGI.js", "/assets/FormLayout-D2gdGFo8.js", "/assets/Divider-CX89IqhK.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app._index": { "id": "routes/app._index", "parentId": "routes/app", "path": void 0, "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app._index-CH6kBNTq.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Select-DC8P3icl.js", "/assets/Layout-BVQtIpaO.js", "/assets/Divider-CX89IqhK.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "preview-extension": { "id": "preview-extension", "parentId": "root", "path": "extensions", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app._index-CH6kBNTq.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Select-DC8P3icl.js", "/assets/Layout-BVQtIpaO.js", "/assets/Divider-CX89IqhK.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 } }, "url": "/assets/manifest-efa0f9e0.js", "version": "efa0f9e0", "sri": void 0 };
+const serverManifest = { "entry": { "module": "/assets/entry.client-D4vA6opM.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/index-COdEg8ya.js"], "css": [] }, "routes": { "root": { "id": "root", "parentId": void 0, "path": "", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/root-BzoOIRlu.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.customer.$customerId.birthday": { "id": "routes/api.customer.$customerId.birthday", "parentId": "root", "path": "api/customer/:customerId/birthday", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.customer._customerId.birthday-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.customer.$customerId.points": { "id": "routes/api.customer.$customerId.points", "parentId": "root", "path": "api/customer/:customerId/points", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.customer._customerId.points-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/webhooks.app.scopes_update": { "id": "routes/webhooks.app.scopes_update", "parentId": "root", "path": "webhooks/app/scopes_update", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/webhooks.app.scopes_update-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.activity.$customerId": { "id": "routes/api.activity.$customerId", "parentId": "root", "path": "api/activity/:customerId", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.activity._customerId-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/webhooks.app.uninstalled": { "id": "routes/webhooks.app.uninstalled", "parentId": "root", "path": "webhooks/app/uninstalled", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/webhooks.app.uninstalled-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/webhooks.orders.create": { "id": "routes/webhooks.orders.create", "parentId": "root", "path": "webhooks/orders/create", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/webhooks.orders.create-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.referral.claim": { "id": "routes/api.referral.claim", "parentId": "root", "path": "api/referral/claim", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.referral.claim-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.subscribe": { "id": "routes/api.subscribe", "parentId": "root", "path": "api/subscribe", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.subscribe-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.redeem": { "id": "routes/api.redeem", "parentId": "root", "path": "api/redeem", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.redeem-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/auth.login": { "id": "routes/auth.login", "parentId": "root", "path": "auth/login", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/route-CU1K0VKo.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/AppProxyProvider-mr3TeswU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.earn": { "id": "routes/api.earn", "parentId": "root", "path": "api/earn", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.earn-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/auth.$": { "id": "routes/auth.$", "parentId": "root", "path": "auth/*", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/auth._-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/_index": { "id": "routes/_index", "parentId": "root", "path": void 0, "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/route-kDs284GS.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js"], "css": ["/assets/route-CNPfFM0M.css"], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app": { "id": "routes/app", "parentId": "root", "path": "app", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": true, "module": "/assets/app-Ft4cWu6e.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/AppProxyProvider-mr3TeswU.js", "/assets/context-285q3iCf.js", "/assets/context-FQ3VCDHc.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.customize_storefront": { "id": "routes/app.customize_storefront", "parentId": "routes/app", "path": "customize_storefront", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.customize_storefront-DTZPCMx5.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Modal-BVfGg16s.js", "/assets/Banner-SQgrMKGI.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/context-FQ3VCDHc.js", "/assets/CSSTransition-TFnJAlww.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.product_earning": { "id": "routes/app.product_earning", "parentId": "routes/app", "path": "product_earning", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.product_earning-8W6hd8XX.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Layout-BVQtIpaO.js", "/assets/Banner-SQgrMKGI.js", "/assets/Checkbox-D4J3cGmY.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.vip_tier._index": { "id": "routes/app.vip_tier._index", "parentId": "routes/app", "path": "vip_tier", "index": true, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.vip_tier._index-DcQhf3rQ.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/ProgressBar-DIPmKD7o.js", "/assets/Layout-BVQtIpaO.js", "/assets/Divider-CX89IqhK.js", "/assets/Select-DC8P3icl.js", "/assets/RadioButton-CcuZQGat.js", "/assets/Checkbox-D4J3cGmY.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/CSSTransition-TFnJAlww.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.dedicated_page": { "id": "routes/app.dedicated_page", "parentId": "routes/app", "path": "dedicated_page", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.dedicated_page-CfXsq3iE.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Layout-BVQtIpaO.js", "/assets/Select-DC8P3icl.js", "/assets/Divider-CX89IqhK.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.general_style": { "id": "routes/app.general_style", "parentId": "routes/app", "path": "general_style", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.general_style-DQqpfd-t.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Layout-BVQtIpaO.js", "/assets/XIcon.svg-Db1GG-xU.js", "/assets/Divider-CX89IqhK.js", "/assets/ColorPicker-C7dZzXJ9.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.cart_loyalty": { "id": "routes/app.cart_loyalty", "parentId": "routes/app", "path": "cart_loyalty", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.cart_loyalty-DbfQlwCq.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Layout-BVQtIpaO.js", "/assets/Checkbox-D4J3cGmY.js", "/assets/Select-DC8P3icl.js", "/assets/Banner-SQgrMKGI.js", "/assets/XIcon.svg-Db1GG-xU.js", "/assets/Divider-CX89IqhK.js", "/assets/ColorPicker-C7dZzXJ9.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.vip_tier.$id": { "id": "routes/app.vip_tier.$id", "parentId": "routes/app", "path": "vip_tier/:id", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.vip_tier._id-DLLjGAJ3.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Image-D-ONbjpx.js", "/assets/context-285q3iCf.js", "/assets/Layout-BVQtIpaO.js", "/assets/RadioButton-CcuZQGat.js", "/assets/DeleteIcon.svg-DrqWd7wV.js", "/assets/Modal-BVfGg16s.js", "/assets/Select-DC8P3icl.js", "/assets/Divider-CX89IqhK.js", "/assets/Checkbox-D4J3cGmY.js", "/assets/index-COdEg8ya.js", "/assets/context-FQ3VCDHc.js", "/assets/CSSTransition-TFnJAlww.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.additional": { "id": "routes/app.additional", "parentId": "routes/app", "path": "additional", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.additional-CbyOWMSQ.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Modal-BVfGg16s.js", "/assets/FormLayout-D2gdGFo8.js", "/assets/Banner-SQgrMKGI.js", "/assets/Select-DC8P3icl.js", "/assets/Checkbox-D4J3cGmY.js", "/assets/RadioButton-CcuZQGat.js", "/assets/LegacyStack-_d49YG6F.js", "/assets/ProgressBar-DIPmKD7o.js", "/assets/Layout-BVQtIpaO.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/context-FQ3VCDHc.js", "/assets/CSSTransition-TFnJAlww.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.customers": { "id": "routes/app.customers", "parentId": "routes/app", "path": "customers", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.customers-Cv_TwgCw.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/context-285q3iCf.js", "/assets/Page-Bak2VvDu.js", "/assets/Checkbox-D4J3cGmY.js", "/assets/LegacyStack-_d49YG6F.js", "/assets/Image-D-ONbjpx.js", "/assets/Select-DC8P3icl.js", "/assets/ProgressBar-DIPmKD7o.js", "/assets/Layout-BVQtIpaO.js", "/assets/index-COdEg8ya.js", "/assets/CSSTransition-TFnJAlww.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.referrals": { "id": "routes/app.referrals", "parentId": "routes/app", "path": "referrals", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.referrals-BK1Fe1yG.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/ProgressBar-DIPmKD7o.js", "/assets/Layout-BVQtIpaO.js", "/assets/DeleteIcon.svg-DrqWd7wV.js", "/assets/Select-DC8P3icl.js", "/assets/RadioButton-CcuZQGat.js", "/assets/Checkbox-D4J3cGmY.js", "/assets/Modal-BVfGg16s.js", "/assets/Divider-CX89IqhK.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/CSSTransition-TFnJAlww.js", "/assets/context-FQ3VCDHc.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app.translate": { "id": "routes/app.translate", "parentId": "routes/app", "path": "translate", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app.translate-BPBB63AQ.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Layout-BVQtIpaO.js", "/assets/Select-DC8P3icl.js", "/assets/Banner-SQgrMKGI.js", "/assets/FormLayout-D2gdGFo8.js", "/assets/Divider-CX89IqhK.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js", "/assets/XIcon.svg-Db1GG-xU.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/app._index": { "id": "routes/app._index", "parentId": "routes/app", "path": void 0, "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app._index-CH6kBNTq.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Select-DC8P3icl.js", "/assets/Layout-BVQtIpaO.js", "/assets/Divider-CX89IqhK.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "preview-extension": { "id": "preview-extension", "parentId": "root", "path": "extensions", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/app._index-CH6kBNTq.js", "imports": ["/assets/chunk-LFPYN7LY-aNzqUKFJ.js", "/assets/Page-Bak2VvDu.js", "/assets/Select-DC8P3icl.js", "/assets/Layout-BVQtIpaO.js", "/assets/Divider-CX89IqhK.js", "/assets/context-285q3iCf.js", "/assets/index-COdEg8ya.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 } }, "url": "/assets/manifest-8ff58391.js", "version": "8ff58391", "sri": void 0 };
 const assetsBuildDirectory = "build\\client";
 const basename = "/";
 const future = { "unstable_optimizeDeps": false, "unstable_subResourceIntegrity": false, "unstable_trailingSlashAwareDataRequests": false, "unstable_previewServerPrerendering": false, "v8_middleware": false, "v8_splitRouteModules": false, "v8_viteEnvironmentApi": false };
@@ -7547,13 +8263,37 @@ const routes = {
     caseSensitive: void 0,
     module: route5
   },
+  "routes/webhooks.orders.create": {
+    id: "routes/webhooks.orders.create",
+    parentId: "root",
+    path: "webhooks/orders/create",
+    index: void 0,
+    caseSensitive: void 0,
+    module: route6
+  },
+  "routes/api.referral.claim": {
+    id: "routes/api.referral.claim",
+    parentId: "root",
+    path: "api/referral/claim",
+    index: void 0,
+    caseSensitive: void 0,
+    module: route7
+  },
+  "routes/api.subscribe": {
+    id: "routes/api.subscribe",
+    parentId: "root",
+    path: "api/subscribe",
+    index: void 0,
+    caseSensitive: void 0,
+    module: route8
+  },
   "routes/api.redeem": {
     id: "routes/api.redeem",
     parentId: "root",
     path: "api/redeem",
     index: void 0,
     caseSensitive: void 0,
-    module: route6
+    module: route9
   },
   "routes/auth.login": {
     id: "routes/auth.login",
@@ -7561,7 +8301,7 @@ const routes = {
     path: "auth/login",
     index: void 0,
     caseSensitive: void 0,
-    module: route7
+    module: route10
   },
   "routes/api.earn": {
     id: "routes/api.earn",
@@ -7569,7 +8309,7 @@ const routes = {
     path: "api/earn",
     index: void 0,
     caseSensitive: void 0,
-    module: route8
+    module: route11
   },
   "routes/auth.$": {
     id: "routes/auth.$",
@@ -7577,7 +8317,7 @@ const routes = {
     path: "auth/*",
     index: void 0,
     caseSensitive: void 0,
-    module: route9
+    module: route12
   },
   "routes/_index": {
     id: "routes/_index",
@@ -7585,7 +8325,7 @@ const routes = {
     path: void 0,
     index: true,
     caseSensitive: void 0,
-    module: route10
+    module: route13
   },
   "routes/app": {
     id: "routes/app",
@@ -7593,7 +8333,7 @@ const routes = {
     path: "app",
     index: void 0,
     caseSensitive: void 0,
-    module: route11
+    module: route14
   },
   "routes/app.customize_storefront": {
     id: "routes/app.customize_storefront",
@@ -7601,7 +8341,7 @@ const routes = {
     path: "customize_storefront",
     index: void 0,
     caseSensitive: void 0,
-    module: route12
+    module: route15
   },
   "routes/app.product_earning": {
     id: "routes/app.product_earning",
@@ -7609,7 +8349,7 @@ const routes = {
     path: "product_earning",
     index: void 0,
     caseSensitive: void 0,
-    module: route13
+    module: route16
   },
   "routes/app.vip_tier._index": {
     id: "routes/app.vip_tier._index",
@@ -7617,7 +8357,7 @@ const routes = {
     path: "vip_tier",
     index: true,
     caseSensitive: void 0,
-    module: route14
+    module: route17
   },
   "routes/app.dedicated_page": {
     id: "routes/app.dedicated_page",
@@ -7625,7 +8365,7 @@ const routes = {
     path: "dedicated_page",
     index: void 0,
     caseSensitive: void 0,
-    module: route15
+    module: route18
   },
   "routes/app.general_style": {
     id: "routes/app.general_style",
@@ -7633,7 +8373,7 @@ const routes = {
     path: "general_style",
     index: void 0,
     caseSensitive: void 0,
-    module: route16
+    module: route19
   },
   "routes/app.cart_loyalty": {
     id: "routes/app.cart_loyalty",
@@ -7641,7 +8381,7 @@ const routes = {
     path: "cart_loyalty",
     index: void 0,
     caseSensitive: void 0,
-    module: route17
+    module: route20
   },
   "routes/app.vip_tier.$id": {
     id: "routes/app.vip_tier.$id",
@@ -7649,7 +8389,7 @@ const routes = {
     path: "vip_tier/:id",
     index: void 0,
     caseSensitive: void 0,
-    module: route18
+    module: route21
   },
   "routes/app.additional": {
     id: "routes/app.additional",
@@ -7657,7 +8397,7 @@ const routes = {
     path: "additional",
     index: void 0,
     caseSensitive: void 0,
-    module: route19
+    module: route22
   },
   "routes/app.customers": {
     id: "routes/app.customers",
@@ -7665,7 +8405,7 @@ const routes = {
     path: "customers",
     index: void 0,
     caseSensitive: void 0,
-    module: route20
+    module: route23
   },
   "routes/app.referrals": {
     id: "routes/app.referrals",
@@ -7673,7 +8413,7 @@ const routes = {
     path: "referrals",
     index: void 0,
     caseSensitive: void 0,
-    module: route21
+    module: route24
   },
   "routes/app.translate": {
     id: "routes/app.translate",
@@ -7681,7 +8421,7 @@ const routes = {
     path: "translate",
     index: void 0,
     caseSensitive: void 0,
-    module: route22
+    module: route25
   },
   "routes/app._index": {
     id: "routes/app._index",
@@ -7689,7 +8429,7 @@ const routes = {
     path: void 0,
     index: true,
     caseSensitive: void 0,
-    module: route24
+    module: route27
   },
   "preview-extension": {
     id: "preview-extension",
@@ -7697,7 +8437,7 @@ const routes = {
     path: "extensions",
     index: void 0,
     caseSensitive: void 0,
-    module: route24
+    module: route27
   }
 };
 const allowedActionOrigins = false;

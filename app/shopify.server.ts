@@ -11,6 +11,9 @@ const scopes = process.env.SCOPES?.split(",") || [];
 if (!scopes.includes("read_customers")) scopes.push("read_customers");
 if (!scopes.includes("read_orders")) scopes.push("read_orders");
 if (!scopes.includes("read_locales")) scopes.push("read_locales");
+if (!scopes.includes("write_discounts")) scopes.push("write_discounts");
+if (!scopes.includes("write_files")) scopes.push("write_files");
+if (!scopes.includes("read_files")) scopes.push("read_files");
 
 const shopify = shopifyApp({
   apiKey: process.env.SHOPIFY_API_KEY,

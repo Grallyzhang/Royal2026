@@ -76,6 +76,40 @@ export async function action({ request }: { request: Request }) {
     },
   });
 
+  // Sync to Shopify Metafields so Storefront Liquid can read it
+  const { admin } = await authenticate.admin(request);
+  const shopResponse = await admin.graphql(`{ shop { id } }`);
+  const shopData = await shopResponse.json();
+  const shopId = shopData.data.shop.id;
+
+  const referralSettingsJson = {
+    status,
+    friendReward: friendReward ? JSON.parse(friendReward) : null,
+    referrerReward: referrerReward ? JSON.parse(referrerReward) : null,
+  };
+
+  await admin.graphql(
+    `#graphql
+    mutation metafieldsSet($metafields: [MetafieldsSetInput!]!) {
+      metafieldsSet(metafields: $metafields) {
+        userErrors { field message }
+      }
+    }`,
+    {
+      variables: {
+        metafields: [
+          {
+            ownerId: shopId,
+            namespace: "loyalty",
+            key: "referral_setting",
+            type: "json",
+            value: JSON.stringify(referralSettingsJson),
+          },
+        ],
+      },
+    }
+  );
+
   return data({ success: true });
 }
 
@@ -397,7 +431,7 @@ export default function Referrals() {
               </Text>
               <InlineStack gap="200">
                 <Button size="slim">Skip</Button>
-                <Button variant="primary" size="slim" tone="critical">
+                <Button variant="primary" size="slim" tone="critical" onClick={handleSave}>
                   Next
                 </Button>
               </InlineStack>

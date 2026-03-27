@@ -8,7 +8,7 @@
       if (customerId) {
         // Fetch real points from API
         const numericId = customerId.split('/').pop();
-        const apiRes = await fetch(`https://royal2026.zeabur.app/api/customer/${numericId}/points`);
+        const apiRes = await fetch(`https://frqq.zeabur.app/api/customer/${numericId}/points`);
         if (apiRes.ok) {
           const data = await apiRes.json();
           if (data.points !== undefined) {

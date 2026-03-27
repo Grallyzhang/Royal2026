@@ -1,17 +1,29 @@
 import { data } from "react-router";
-import type { ActionFunctionArgs } from "react-router";
+import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import prisma from "../db.server";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+};
+
+export const loader = async ({ request }: LoaderFunctionArgs) => {
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: corsHeaders,
+    });
+  }
+  return new Response("Method not allowed", { status: 405 });
+};
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   // Handle CORS preflight
   if (request.method === "OPTIONS") {
     return new Response(null, {
       status: 204,
-      headers: {
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "POST, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type",
-      },
+      headers: corsHeaders,
     });
   }
 
@@ -70,12 +82,40 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       where: { id: globalId }
     });
 
+    const newPoints = (customer?.points || 0) + parseInt(points, 10);
+    const newLifetimePoints = (customer?.lifetimePoints || 0) + parseInt(points, 10);
+
+    // Auto-calculate tier
+    const tiers = await prisma.vipTier.findMany({
+      where: { shop },
+      orderBy: { entryPoints: "desc" }, // Highest first
+    });
+    
+    let calculatedTier = "Bronze";
+    for (const t of tiers) {
+      if (newLifetimePoints >= t.entryPoints) {
+        calculatedTier = t.name;
+        break;
+      }
+    }
+
+    // Only upgrade, don't downgrade (in case of manual admin override)
+    let newTier = customer?.tier || "Bronze";
+    const currentTierIndex = tiers.findIndex((t: any) => t.name === newTier);
+    const calculatedTierIndex = tiers.findIndex((t: any) => t.name === calculatedTier);
+    
+    // Lower index in the descending array means higher tier
+    if (calculatedTierIndex !== -1 && (currentTierIndex === -1 || calculatedTierIndex < currentTierIndex)) {
+      newTier = calculatedTier;
+    }
+
     if (customer) {
       await prisma.customer.update({
         where: { id: globalId },
         data: { 
-          points: customer.points + parseInt(points, 10),
-          lifetimePoints: customer.lifetimePoints + parseInt(points, 10)
+          points: newPoints,
+          lifetimePoints: newLifetimePoints,
+          tier: newTier
         }
       });
     } else {
@@ -84,8 +124,9 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         data: {
           id: globalId,
           shop,
-          points: parseInt(points, 10),
-          lifetimePoints: parseInt(points, 10),
+          points: newPoints,
+          lifetimePoints: newLifetimePoints,
+          tier: newTier
         }
       });
     }

@@ -8,11 +8,14 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
 };
 
-export const options = () => {
-  return new Response(null, {
-    status: 204,
-    headers: corsHeaders,
-  });
+export const loader = async ({ request }: { request: Request }) => {
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: corsHeaders,
+    });
+  }
+  return new Response("Method not allowed", { status: 405 });
 };
 
 export const action = async ({ request, params }: { request: Request, params: any }) => {
@@ -32,7 +35,7 @@ export const action = async ({ request, params }: { request: Request, params: an
     const SHOPIFY_CLIENT_ID = process.env.SHOPIFY_API_KEY; 
     
     if (SHOPIFY_API_SECRET && SHOPIFY_CLIENT_ID) {
-      const payload = jwt.verify(token, SHOPIFY_API_SECRET) as any;
+      const payload = jwt.verify(token, SHOPIFY_API_SECRET, { clockTolerance: 15 }) as any;
       
       if (payload.aud !== SHOPIFY_CLIENT_ID) {
         return data({ error: "Invalid audience" }, { status: 401, headers: corsHeaders });
@@ -43,7 +46,13 @@ export const action = async ({ request, params }: { request: Request, params: an
         return data({ error: "No customer in session" }, { status: 403, headers: corsHeaders });
       }
     }
-  } catch (err) {
+  } catch (err: any) {
+    if (err.name === "TokenExpiredError") {
+      // Intentionally swallow the log for TokenExpiredError to avoid terminal clutter
+      // as frontend extensions routinely fetch new tokens and retry.
+    } else {
+      console.error("Session token verify failed", err);
+    }
     return data({ error: "Invalid or expired session token" }, { status: 401, headers: corsHeaders });
   }
   
@@ -61,6 +70,10 @@ export const action = async ({ request, params }: { request: Request, params: an
 
     if (!birthday) {
       return data({ error: "Birthday is required" }, { status: 400, headers: corsHeaders });
+    }
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(birthday)) {
+      return data({ error: "Invalid birthday format, expected YYYY-MM-DD" }, { status: 400, headers: corsHeaders });
     }
 
     const updatedCustomer = await prisma.customer.update({

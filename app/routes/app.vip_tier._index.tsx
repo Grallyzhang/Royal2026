@@ -65,7 +65,8 @@ export async function action({ request }: { request: Request }) {
       threshold: tier.entryPoints,
       benefits: benefits, // Now an array of objects
       icon: tier.icon,
-      defaultIcon: tier.defaultIcon || "bronze"
+      defaultIcon: tier.defaultIcon || "bronze",
+      default_icon: tier.defaultIcon || "bronze"
     };
   });
 
@@ -207,14 +208,10 @@ export default function VIPTier() {
                     options={[{label: 'Disabled', value: 'disabled'}, {label: 'Enabled', value: 'enabled'}]}
                     value={status}
                     onChange={setStatus}
-                    disabled
                   />
                   <Text as="p" variant="bodyMd" tone="subdued">
                     VIP tier calculation will start when the program is enabled
                   </Text>
-                  <InlineStack>
-                    <Button>Upgrade</Button>
-                  </InlineStack>
                 </BlockStack>
               </Card>
 

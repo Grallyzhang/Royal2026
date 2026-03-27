@@ -8,11 +8,41 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
 };
 
-export const options = () => {
-  return new Response(null, {
-    status: 204,
-    headers: corsHeaders,
-  });
+export const loader = async ({ request, params }: { request: Request, params: any }) => {
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: corsHeaders,
+    });
+  }
+
+  const customerId = params.customerId;
+  if (!customerId) {
+    return data({ error: "Customer ID is required" }, { status: 400, headers: corsHeaders });
+  }
+
+  const numericId = customerId.replace("gid://shopify/Customer/", "");
+  const globalId = `gid://shopify/Customer/${numericId}`;
+
+  try {
+    const customer = await prisma.customer.findUnique({
+      where: { id: globalId },
+      select: { points: true, lifetimePoints: true, birthday: true, tier: true }
+    });
+    
+    // Fallback to 0 if lifetimePoints is null or undefined
+    const safeLifetimePoints = customer?.lifetimePoints ?? 0;
+
+    return data({ 
+      points: customer?.points || 0, 
+      lifetimePoints: safeLifetimePoints,
+      birthday: customer?.birthday || null, 
+      tier: customer?.tier || "Bronze" 
+    }, { headers: corsHeaders });
+  } catch (error) {
+    console.error("Error fetching customer points:", error);
+    return data({ error: "Failed to fetch customer points" }, { status: 500, headers: corsHeaders });
+  }
 };
 
 export const action = async ({ request, params }: { request: Request, params: any }) => {
@@ -38,7 +68,7 @@ export const action = async ({ request, params }: { request: Request, params: an
       // Fallback to bypass strict auth in dev if env vars are missing, 
       // but log heavily. In production this should throw.
     } else {
-      const payload = jwt.verify(token, SHOPIFY_API_SECRET) as any;
+      const payload = jwt.verify(token, SHOPIFY_API_SECRET, { clockTolerance: 15 }) as any;
       
       if (payload.aud !== SHOPIFY_CLIENT_ID) {
         return data({ error: "Invalid audience" }, { status: 401, headers: corsHeaders });
@@ -55,8 +85,13 @@ export const action = async ({ request, params }: { request: Request, params: an
          console.warn(`Token sub (${customerGid}) does not match requested ID (${requestedId})`);
       }
     }
-  } catch (err) {
-    console.error("Session token verify failed", err);
+  } catch (err: any) {
+    if (err.name === "TokenExpiredError") {
+      // Intentionally swallow the log for TokenExpiredError to avoid terminal clutter
+      // as frontend extensions routinely fetch new tokens and retry.
+    } else {
+      console.error("Session token verify failed", err);
+    }
     return data({ error: "Invalid or expired session token" }, { status: 401, headers: corsHeaders });
   }
   
@@ -71,10 +106,17 @@ export const action = async ({ request, params }: { request: Request, params: an
   try {
     const customer = await prisma.customer.findUnique({
       where: { id: globalId },
-      select: { points: true, birthday: true }
+      select: { points: true, lifetimePoints: true, birthday: true, tier: true }
     });
 
-    return data({ points: customer?.points || 0, birthday: customer?.birthday || null }, { headers: corsHeaders });
+    const safeLifetimePoints = customer?.lifetimePoints ?? 0;
+
+    return data({ 
+      points: customer?.points || 0, 
+      lifetimePoints: safeLifetimePoints,
+      birthday: customer?.birthday || null, 
+      tier: customer?.tier || "Bronze" 
+    }, { headers: corsHeaders });
   } catch (error) {
     console.error("Error fetching customer points:", error);
     return data({ error: "Failed to fetch customer points" }, { status: 500, headers: corsHeaders });

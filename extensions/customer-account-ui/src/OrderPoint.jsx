@@ -47,7 +47,7 @@ function OrderPoint() {
            console.log('[OrderPoint] Fetching from Prisma API for customer ID:', numericId);
            try {
              const token = await shopify.sessionToken.get();
-             const apiRes = await fetch(`https://royal2026.zeabur.app/api/customer/${numericId}/points`, {
+             const apiRes = await fetch(`https://frqq.zeabur.app/api/customer/${numericId}/points`, {
                method: 'POST',
                headers: {
                  'Content-Type': 'application/json',
@@ -125,9 +125,6 @@ function OrderPoint() {
         <s-button href="shopify:customer-account/profile">
           Go to Royalty Page
         </s-button>
-        <s-text>
-          {i18n.translate('viewRewards')}
-        </s-text>
       </s-grid>
     </s-box>
   );

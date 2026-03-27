@@ -1,5 +1,3 @@
-{% render 'loyalty-css' %}
-
 {% assign points_to_earn = 0 %}
 {% if product %}
   {% assign ways_to_earn = shop.metafields.loyalty.ways_to_earn.value %}
@@ -22,10 +20,7 @@
 
 <div class="loyalty-youll-earn-widget" style="margin: 10px 0; display: flex; align-items: center; column-gap: 10px; border-radius: 4px; background: {{ block.settings.bg_color }}; padding: 7px 10px; min-height: 36px; box-sizing: border-box; width: 100%;">
   <div style="color: {{ block.settings.icon_color }}; display: flex; align-items: center; flex-shrink: 0; width: 24px; height: 24px;">
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="12" cy="12" r="12" fill="currentColor"/>
-      <path d="M7.5 12.5L10.5 15.5L17 9" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>
+    {% render 'svgicon', icon: 'check-circle' %}
   </div>
   <div style="display: flex; align-items: center;">
     <span style="font-size: 13px; font-weight: 400; line-height: 22px; color: {{ block.settings.text_color }}; margin: 0; letter-spacing: 0; font-family: Inter, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', SimHei, Arial, Helvetica, sans-serif;">
@@ -42,12 +37,13 @@
 {
   "name": "You'll Earn Widget",
   "target": "section",
+  "stylesheet": "loyalty-blocks.css",
   "settings": [
     {
       "type": "color",
       "id": "bg_color",
       "label": "Background Color",
-      "default": "#e9e8ea"
+      "default": "transparent"
     },
     {
       "type": "color",

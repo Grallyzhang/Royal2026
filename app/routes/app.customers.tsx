@@ -213,19 +213,21 @@ export const action = async ({ request }: Route.ActionArgs) => {
     const id = formData.get("id") as string;
     const points = parseInt((formData.get("points") as string) || "0", 10);
     const lifetimePoints = parseInt((formData.get("lifetimePoints") as string) || "0", 10);
-    // const tier = (formData.get("tier") as string) || "Bronze";
+    const manualTier = formData.get("tier") as string;
     
-    // Auto-calculate tier
+    // Auto-calculate tier based on lifetime points if manualTier is not provided
     const tiers = await prisma.vipTier.findMany({
       where: { shop },
       orderBy: { entryPoints: "desc" }, // Highest first
     });
     
-    let newTier = "Bronze";
-    for (const t of tiers) {
-      if (lifetimePoints >= t.entryPoints) {
-        newTier = t.name;
-        break;
+    let newTier = manualTier || "Bronze";
+    if (!manualTier) {
+      for (const t of tiers) {
+        if (lifetimePoints >= t.entryPoints) {
+          newTier = t.name;
+          break;
+        }
       }
     }
 
@@ -282,6 +284,54 @@ export const action = async ({ request }: Route.ActionArgs) => {
     );
 
     // Sync activity to customer metafield
+    const recentActivity = await prisma.pointTransaction.findMany({
+      where: { customerId: id },
+      orderBy: { createdAt: 'desc' },
+      take: 10
+    });
+
+    await admin.graphql(
+      `#graphql
+      mutation metafieldsSet($metafields: [MetafieldsSetInput!]!) {
+        metafieldsSet(metafields: $metafields) {
+          metafields { id }
+          userErrors { field message }
+        }
+      }`,
+      {
+        variables: {
+          metafields: [
+            {
+              ownerId: id,
+              namespace: "loyalty",
+              key: "activity",
+              type: "json",
+              value: JSON.stringify(recentActivity),
+            }
+          ]
+        }
+      }
+    );
+
+    return { ok: true };
+  }
+
+  if (intent === "reset_tasks") {
+    const id = formData.get("id") as string;
+    
+    // Delete all one-time task records for this customer so they can be completed again
+    await prisma.pointTransaction.deleteMany({
+      where: {
+        customerId: id,
+        shop,
+        type: "EARN",
+        description: {
+          not: "PLACE_ORDER"
+        }
+      }
+    });
+
+    // We can also sync the activity to metafield to reflect this immediately
     const recentActivity = await prisma.pointTransaction.findMany({
       where: { customerId: id },
       orderBy: { createdAt: 'desc' },
@@ -392,6 +442,13 @@ export default function Customers({ loaderData }: Route.ComponentProps) {
                 Save
               </Button>
               <Button size="slim" variant="plain" onClick={() => setEditingId(null)}>Cancel</Button>
+              <Button size="slim" variant="plain" tone="critical" onClick={() => { 
+                const fd = new FormData(); 
+                fd.append("intent", "reset_tasks"); 
+                fd.append("id", id); 
+                submit(fd, { method: "post" });
+                setEditingId(null);
+              }}>Reset Tasks</Button>
             </InlineStack>
           ) : (
             <Button size="slim" variant="plain" onClick={() => { setEditingId(id); setEditPoints(String(points)); setEditLifetimePoints(String(lifetimePoints || 0)); setEditTier(tier); }}>Edit</Button>

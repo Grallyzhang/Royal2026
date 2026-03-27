@@ -108,6 +108,12 @@ export const action = async ({ request }: { request: Request }) => {
       key: "points_name",
       type: "single_line_text_field",
       value: payload.pointsName,
+    },
+    {
+      namespace: "loyalty",
+      key: "discount_code_prefix",
+      type: "single_line_text_field",
+      value: payload.discountCodePrefix || "LOV",
     }
   ];
   

@@ -1,5 +1,3 @@
-{% render 'loyalty-css' %}
-
 <div class="loyalty-ways-to-earn" style="padding: 60px 0; background-color: {{ block.settings.bg_color }};">
   <div class="loyalty-container">
     <h2 style="text-align: left; margin-bottom: 12px; font-size: 36px; font-weight: 700; color: {{ block.settings.title_color }};">{{ block.settings.title }}</h2>
@@ -49,37 +47,37 @@
                 {% assign btn_text = 'Follow' %}
                 {% assign btn_url = 'https://x.com/' | append: rule.settings.username %}
                 {% assign btn_target = '_blank' %}
-                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "', " | append: rule.points | append: ")" %}
+                {% assign btn_onclick = "event.preventDefault(); window.open('" | append: btn_url | append: "', '_blank'); handleSocialAction('" | append: rule.type | append: "', " | append: rule.points | append: ")" %}
               {% when 'FOLLOW_INSTAGRAM' %}
                 {% assign btn_text = 'Follow' %}
                 {% assign btn_url = 'https://www.instagram.com/' | append: rule.settings.username %}
                 {% assign btn_target = '_blank' %}
-                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "', " | append: rule.points | append: ")" %}
+                {% assign btn_onclick = "event.preventDefault(); window.open('" | append: btn_url | append: "', '_blank'); handleSocialAction('" | append: rule.type | append: "', " | append: rule.points | append: ")" %}
               {% when 'FOLLOW_TIKTOK' %}
                 {% assign btn_text = 'Follow' %}
                 {% assign btn_url = 'https://www.tiktok.com/@' | append: rule.settings.username %}
                 {% assign btn_target = '_blank' %}
-                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "', " | append: rule.points | append: ")" %}
+                {% assign btn_onclick = "event.preventDefault(); window.open('" | append: btn_url | append: "', '_blank'); handleSocialAction('" | append: rule.type | append: "', " | append: rule.points | append: ")" %}
               {% when 'LIKE_FACEBOOK' %}
                 {% assign btn_text = 'Like' %}
                 {% assign btn_url = 'https://www.facebook.com/' | append: rule.settings.pageName %}
                 {% assign btn_target = '_blank' %}
-                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "', " | append: rule.points | append: ")" %}
+                {% assign btn_onclick = "event.preventDefault(); window.open('" | append: btn_url | append: "', '_blank'); handleSocialAction('" | append: rule.type | append: "', " | append: rule.points | append: ")" %}
               {% when 'SHARE_FACEBOOK' %}
                 {% assign btn_text = 'Share' %}
                 {% assign btn_url = 'https://www.facebook.com/sharer/sharer.php?u=' | append: rule.settings.url %}
                 {% assign btn_target = '_blank' %}
-                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "', " | append: rule.points | append: ")" %}
+                {% assign btn_onclick = "event.preventDefault(); window.open('" | append: btn_url | append: "', '_blank'); handleSocialAction('" | append: rule.type | append: "', " | append: rule.points | append: ")" %}
               {% when 'SHARE_X' %}
                 {% assign btn_text = 'Share' %}
                 {% assign btn_url = 'https://twitter.com/intent/tweet?url=' | append: rule.settings.url | append: '&text=' | append: rule.settings.message %}
                 {% assign btn_target = '_blank' %}
-                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "', " | append: rule.points | append: ")" %}
+                {% assign btn_onclick = "event.preventDefault(); window.open('" | append: btn_url | append: "', '_blank'); handleSocialAction('" | append: rule.type | append: "', " | append: rule.points | append: ")" %}
               {% when 'VISIT_LINK' %}
                 {% assign btn_text = 'Visit' %}
                 {% assign btn_url = rule.settings.url %}
                 {% assign btn_target = '_blank' %}
-                {% assign btn_onclick = "handleSocialAction('" | append: rule.type | append: "', " | append: rule.points | append: ")" %}
+                {% assign btn_onclick = "event.preventDefault(); window.open('" | append: btn_url | append: "', '_blank'); handleSocialAction('" | append: rule.type | append: "', " | append: rule.points | append: ")" %}
               {% when 'SUBSCRIBE_NEWSLETTER' %}
                 {% assign btn_text = 'Subscribe' %}
                 {% assign btn_url = '#' %}
@@ -105,8 +103,8 @@
 </div>
 
   <div id="loyalty-newsletter-modal" class="loyalty-modal">
-    <div class="loyalty-modal-content">
-      <span class="loyalty-close-modal" onclick="closeNewsletterPopup()">&times;</span>
+    <div class="earn-modal-content">
+      <span class="earn-close-modal" onclick="closeNewsletterPopup()">&times;</span>
       <h3 id="loyalty-newsletter-title" style="margin-top: 0; font-size: 24px; font-weight: 700; color: #fff;"></h3>
       
       <div style="margin: 20px 0;">
@@ -126,92 +124,6 @@
   </div>
 
 <style>
-  .earn-card {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    height: 100%;
-    min-height: 180px;
-  }
-  
-  .mobile-view-all {
-    display: none;
-    text-align: center;
-    margin-top: 20px;
-  }
-  
-  .view-all-btn {
-    background: none;
-    border: none;
-    font-size: 16px;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-  }
-  
-  /* Modal Styles */
-  .loyalty-modal {
-    display: none;
-    position: fixed;
-    z-index: 10000;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
-    overflow: auto;
-    background-color: rgba(0,0,0,0.5);
-    align-items: center;
-    justify-content: center;
-  }
-  
-  .loyalty-modal-content {
-    background-color: #363853; /* Dark background matching screenshot */
-    margin: auto;
-    padding: 40px;
-    border-radius: 8px;
-    width: 90%;
-    max-width: 500px;
-    position: relative;
-    color: #ffffff;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
-  }
-  
-  .loyalty-close-modal {
-    color: #aaaaaa;
-    float: right;
-    font-size: 28px;
-    font-weight: bold;
-    cursor: pointer;
-    position: absolute;
-    top: 10px;
-    right: 20px;
-  }
-  
-  .loyalty-close-modal:hover,
-  .loyalty-close-modal:focus {
-    color: #ffffff;
-    text-decoration: none;
-    cursor: pointer;
-  }
-  
-  @media (max-width: 767px) {
-    .earn-grid {
-      max-height: 400px; /* Adjust based on card height */
-      overflow: hidden;
-      transition: max-height 0.3s ease;
-    }
-    
-    .earn-grid.expanded {
-      max-height: none;
-    }
-    
-    .mobile-view-all {
-      display: block;
-    }
-  }
-  
   {{ block.settings.custom_css }}
 </style>
 
@@ -231,11 +143,16 @@
   }
   
   let completedTasks = [];
+  {% if customer %}
+  completedTasks.push('SIGN_UP');
+  {% endif %}
   
   document.addEventListener('DOMContentLoaded', async () => {
+    updateEarnButtons();
+    
     if (window.loyaltyCustomerId) {
       try {
-        const appUrl = 'https://royal2026.zeabur.app';
+        const appUrl = 'https://frqq.zeabur.app';
         const res = await fetch(`${appUrl}/api/activity/${window.loyaltyCustomerId}`);
         if (res.ok) {
           const data = await res.json();
@@ -243,6 +160,12 @@
             completedTasks = data.transactions
               .filter(t => t.type === 'EARN')
               .map(t => t.description);
+            
+            {% if customer %}
+            if (!completedTasks.includes('SIGN_UP')) {
+              completedTasks.push('SIGN_UP');
+            }
+            {% endif %}
             
             updateEarnButtons();
           }
@@ -261,10 +184,8 @@
       
       const type = btn.getAttribute('data-rule-type');
       if (type && type !== 'PLACE_ORDER' && completedTasks.includes(type)) {
-        btn.innerHTML = '{% render "svgicon", icon: "check-circle" %} Completed';
-        btn.style.opacity = '0.5';
-        btn.style.pointerEvents = 'none';
-        btn.style.cursor = 'default';
+        btn.innerHTML = '√';
+        btn.classList.add('completed');
         btn.removeAttribute('href');
         btn.removeAttribute('onclick');
       }
@@ -280,12 +201,13 @@
     // Optimistic UI update
     const btn = document.querySelector(`.loyalty-btn[data-rule-type="${type}"]`);
     if (btn) {
+      btn.dataset.originalHtml = btn.innerHTML; // Store original HTML in case of error
       btn.innerHTML = '<span class="loader"></span> Processing...';
       btn.style.pointerEvents = 'none';
     }
     
     try {
-      const appUrl = 'https://royal2026.zeabur.app';
+      const appUrl = 'https://frqq.zeabur.app';
       const res = await fetch(`${appUrl}/api/earn`, {
         method: 'POST',
         headers: {
@@ -303,17 +225,28 @@
       if (data.success) {
         completedTasks.push(type);
         updateEarnButtons();
+        
+        // Update points globally if available
+        if (typeof window.loyaltyCustomerPoints !== 'undefined') {
+          window.loyaltyCustomerPoints += (points || 50);
+          document.querySelectorAll('.loyalty-points-display').forEach(el => {
+            el.textContent = window.loyaltyCustomerPoints + ' points';
+          });
+          document.querySelectorAll('.loyalty-points-display-number').forEach(el => {
+            el.textContent = window.loyaltyCustomerPoints;
+          });
+        }
       } else {
         if (btn) {
           btn.innerHTML = 'Error';
-          setTimeout(() => { btn.innerHTML = 'Try again'; btn.style.pointerEvents = 'auto'; }, 2000);
+          setTimeout(() => { btn.innerHTML = btn.dataset.originalHtml || 'Try again'; btn.style.pointerEvents = 'auto'; }, 2000);
         }
       }
     } catch (e) {
       console.error('Error awarding points:', e);
       if (btn) {
         btn.innerHTML = 'Error';
-        setTimeout(() => { btn.innerHTML = 'Try again'; btn.style.pointerEvents = 'auto'; }, 2000);
+        setTimeout(() => { btn.innerHTML = btn.dataset.originalHtml || 'Try again'; btn.style.pointerEvents = 'auto'; }, 2000);
       }
     }
   }
@@ -334,13 +267,43 @@
     document.getElementById('loyalty-newsletter-modal').style.display = 'none';
   }
   
-  document.getElementById('loyalty-newsletter-submit').addEventListener('click', function() {
+  document.getElementById('loyalty-newsletter-submit').addEventListener('click', async function() {
     const email = document.getElementById('loyalty-email-input').value;
+    const submitBtn = this;
     if (email && email.includes('@')) {
-        // Simulate subscription
-        console.log('Subscribing email:', email);
-        handleSocialAction(currentNewsletterRuleType, currentNewsletterPoints);
-        closeNewsletterPopup();
+        submitBtn.innerHTML = '<span class="loader"></span> Subscribing...';
+        submitBtn.style.pointerEvents = 'none';
+        
+        try {
+          const appUrl = 'https://frqq.zeabur.app';
+          const res = await fetch(`${appUrl}/api/subscribe`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email: email,
+              shop: window.loyaltyShopDomain,
+              customerId: window.loyaltyCustomerId
+            })
+          });
+          
+          let data = {};
+          try {
+            data = await res.json();
+          } catch(e) {}
+          
+          if (data.success || res.ok) {
+            handleSocialAction(currentNewsletterRuleType, currentNewsletterPoints);
+            closeNewsletterPopup();
+          } else {
+            alert(data.error || 'Failed to subscribe. Please try again.');
+          }
+        } catch (e) {
+          console.error('Subscription error:', e);
+          alert('Network error. Please try again later.');
+        } finally {
+          submitBtn.innerHTML = 'Subscribe';
+          submitBtn.style.pointerEvents = 'auto';
+        }
     } else {
         alert('Please enter a valid email address.');
     }
@@ -359,6 +322,7 @@
 {
   "name": "Ways to Earn",
   "target": "section",
+  "stylesheet": "loyalty-blocks.css",
   "settings": [
     {
       "type": "text",
@@ -376,7 +340,7 @@
       "type": "color",
       "id": "bg_color",
       "label": "Background Color",
-      "default": "#ffffff"
+      "default": "transparent"
     },
     {
       "type": "color",

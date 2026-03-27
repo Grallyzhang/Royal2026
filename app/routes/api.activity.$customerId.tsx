@@ -8,14 +8,14 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "Content-Type",
 };
 
-export const options = () => {
-  return new Response(null, {
-    status: 204,
-    headers: corsHeaders,
-  });
-};
+export const loader = async ({ request, params }: Route.LoaderArgs) => {
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: corsHeaders,
+    });
+  }
 
-export const loader = async ({ params }: Route.LoaderArgs) => {
   const customerId = params.customerId;
   
   if (!customerId) {
@@ -37,7 +37,7 @@ export const loader = async ({ params }: Route.LoaderArgs) => {
       orderBy: {
         createdAt: "desc"
       },
-      take: 10
+      take: 100
     });
 
     return data({ transactions }, {
