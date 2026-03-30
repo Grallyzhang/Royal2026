@@ -1,4 +1,4 @@
-﻿﻿/* Base Variables & Container */
+﻿/* Base Variables & Container */
 :root,
 body {
   --loyalty-primary-color: #F7C56F;
@@ -170,6 +170,12 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+}
+
+.tier-icon {
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
 .locked-tier {
@@ -357,7 +363,6 @@ body {
   font-size: 24px;
   font-weight: 600;
   margin-bottom: 24px;
-  color: #ffffff;
 }
 .loyalty-dashboard-stats {
   display: flex;
@@ -374,7 +379,7 @@ body {
 .loyalty-stat-icon-wrapper-points {
   width: 60px;
   height: 60px;
-  background-color: #ffffff;
+  background-color: var(--loyalty-bg-light);
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -387,18 +392,15 @@ body {
 }
 .loyalty-stat-label {
   font-size: 14px;
-  color: #ffffff;
   margin-bottom: 4px;
 }
 .loyalty-points-display {
   font-size: 24px;
   font-weight: 700;
-  color: #ffffff;
 }
 .loyalty-stat-value {
   font-size: 24px;
   font-weight: 700;
-  color: #ffffff;
 }
 
 /* Progress Bar */
@@ -415,12 +417,11 @@ body {
 }
 .tier-progress-label {
   font-size: 14px;
-  color: #ffffff;
 }
 .tier-progress-track {
   width: 100%;
   height: 6px;
-  background-color: rgba(255, 255, 255, 0.3);
+  background-color: rgba(128, 128, 128, 0.3);
   border-radius: 3px;
   overflow: hidden;
 }
@@ -433,7 +434,6 @@ body {
 .loyalty-dashboard-desc {
   margin-bottom: 24px;
   font-size: 16px;
-  color: #ffffff;
 }
 .loyalty-dashboard-actions {
   justify-content: flex-start;
