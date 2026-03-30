@@ -1,0 +1,7 @@
+api_version = "2024-04"
+
+[[extensions]]
+name = "Cart Loyalty"
+handle = "cart-loyalty"
+uid = "bdabbf0b-0b3a-b0c8-1471-801ea26001f9e67106d0"
+type = "theme"

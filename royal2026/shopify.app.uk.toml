@@ -1,0 +1,16 @@
+# Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
+
+client_id = "274138f3ddf7699cc2d0c1ea7933fd86"
+name = "Royal2026-uk"
+application_url = "https://example.com"
+embedded = true
+
+[webhooks]
+api_version = "2026-04"
+
+[access_scopes]
+# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
+scopes = "read_customers,read_locales,read_orders,write_products"
+
+[auth]
+redirect_urls = [ "https://example.com/api/auth" ]

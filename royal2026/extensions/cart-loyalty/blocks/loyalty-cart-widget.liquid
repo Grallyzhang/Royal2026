@@ -1,0 +1,67 @@
+{% comment %}
+  Cart Loyalty Widget (Theme App Block)
+  Renders a loyalty panel showing earned points and a redeem button.
+  Style is controlled by block settings and inline CSS variables.
+{% endcomment %}
+
+<div class="ll-cart-loyalty" 
+     style="--ll-primary: {{ block.settings.primary_color }}; --ll-secondary: {{ block.settings.secondary_color }}; --ll-radius: {{ block.settings.border_radius }}px;">
+  <div class="ll-card">
+    {% if block.settings.show_icon %}
+      <div class="ll-icon">
+        {% case block.settings.icon_style %}
+          {% when 'gift' %}
+            <img src="{{ 'gift-icon-2.svg' | asset_url }}" alt="Gift" width="26" height="25" loading="lazy">
+          {% when 'star' %}
+            {% render 'svgicon', icon: 'star' %}
+        {% endcase %}
+      </div>
+    {% endif %}
+
+    <div class="ll-content">
+      {% assign placeholder = "{points}" %}
+      {% assign default_msg = "You have " | append: placeholder | append: " points" %}
+      {% assign raw_msg = block.settings.earn_message | default: default_msg %}
+      <div class="ll-text" data-ll-text data-raw-msg="{{ raw_msg | escape }}">
+        {% if customer %}
+          {% assign customer_points = customer.metafields.app.loyalty_points.value | default: 0 | plus: 0 %}
+          {{ raw_msg | replace: placeholder, customer_points }}
+        {% else %}
+          Login to see your points
+        {% endif %}
+      </div>
+      <button class="ll-btn" type="button">{{ block.settings.redeem_cta | default: 'Rewards' }}</button>
+    </div>
+  </div>
+
+  {% if block.settings.custom_css != blank %}
+    <style>{{ block.settings.custom_css }}</style>
+  {% endif %}
+</div>
+
+<script>
+  {% if customer %}
+  window.loyaltyCustomerId = "{{ customer.id }}";
+  {% endif %}
+</script>
+{% schema %}
+{
+  "name": "Loyalty: Cart widget",
+  "target": "section",
+  "stylesheet": "loyalty-cart-widget.css",
+  "javascript": "loyalty-cart-widget.js",
+  "settings": [
+    { "type": "checkbox", "id": "show_icon", "label": "Show icon", "default": true },
+    { "type": "select", "id": "icon_style", "label": "Icon style", "default": "gift", "options": [
+      {"value": "gift", "label": "Gift"},
+      {"value": "star", "label": "Star"}
+    ]},
+    { "type": "color", "id": "primary_color", "label": "Widget background", "default": "#e9e8ea" },
+    { "type": "color", "id": "secondary_color", "label": "Button background", "default": "#1e1c31" },
+    { "type": "range", "id": "border_radius", "label": "Border radius", "min": 0, "max": 20, "step": 1, "default": 8 },
+    { "type": "text", "id": "earn_message", "label": "Earn message", "default": "You have points" },
+    { "type": "text", "id": "redeem_cta", "label": "CTA text", "default": "Rewards" },
+    { "type": "textarea", "id": "custom_css", "label": "Custom CSS" }
+  ]
+}
+{% endschema %}

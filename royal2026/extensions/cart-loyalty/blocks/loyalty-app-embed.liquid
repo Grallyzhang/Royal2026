@@ -1,0 +1,19 @@
+{% comment %}
+  App Embed to expose global variables and resources for Loyalty
+{% endcomment %}
+
+<script>
+  window.__LL_TOKEN__ = "{{ shop.metafields.loyalty.storefront_token | default: '' }}";
+</script>
+<script src="{{ 'loyalty-cart-widget.js' | asset_url }}" defer></script>
+<script src="{{ 'loyalty-referral.js' | asset_url }}" defer></script>
+<script src="{{ 'loyalty-api.js' | asset_url }}" defer></script>
+<link rel="stylesheet" href="{{ 'loyalty-cart-widget.css' | asset_url }}">
+
+{% schema %}
+{
+  "name": "Loyalty: App embed",
+  "target": "body",
+  "settings": []
+}
+{% endschema %}

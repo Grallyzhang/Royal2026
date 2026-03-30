@@ -1,0 +1,235 @@
+<div class="loyalty-vip-tiers" style="padding: 60px 0; background-color: {{ block.settings.bg_color }};">
+  <div class="loyalty-container">
+    <h2 style="text-align: left; margin-bottom: 12px; font-size: 36px; font-weight: 700; color: {{ block.settings.title_color }};">{{ block.settings.title }}</h2>
+    <p style="text-align: left; margin-bottom: 40px; font-size: 20px; font-weight: 500; color: {{ block.settings.text_color }};">{{ block.settings.subtitle }}</p>
+    
+    {% assign vip_tiers = shop.metafields.loyalty.vip_tiers.value %}
+    {% if vip_tiers == blank %}
+      <div style="text-align: center; padding: 40px; background: #f9f9f9; border-radius: 8px;">
+        <p>No VIP tiers configured. Please configure them in the Loyalty Program settings.</p>
+      </div>
+    {% else %}
+      {% assign current_tier = customer.metafields.app.loyalty_tier.value | default: 'Member' %}
+      
+      <div class="loyalty-grid loyalty-grid-3">
+        {% for tier in vip_tiers %}
+          {% assign is_current = false %}
+          {% if tier.name == current_tier %}
+            {% assign is_current = true %}
+          {% endif %}
+          
+          {% assign is_unlocked = false %}
+          {% comment %} Logic for unlocked: usually based on points. Assuming customer.metafields.app.loyalty_points exists {% endcomment %}
+          {% assign customer_points = customer.metafields.app.loyalty_points.value | default: 0 %}
+          
+          {% assign current_tier_threshold = 0 %}
+          {% for t in vip_tiers %}
+            {% if t.name == current_tier %}
+              {% assign current_tier_threshold = t.threshold %}
+            {% endif %}
+          {% endfor %}
+
+          {% if current_tier_threshold > tier.threshold %}
+             {% assign is_unlocked = true %}
+          {% endif %}
+          
+          <div class="loyalty-card tier-card {% if is_current %}current-tier{% endif %} {% unless is_unlocked or is_current %}locked-tier{% endunless %}" data-threshold="{{ tier.threshold }}" data-tier-name="{{ tier.name | escape }}" {% if is_current %}style="background: #FFF9EF; border-color: #F7C56F;"{% endif %}>
+            <div class="tier-content">
+              <div class="tier-icon">
+                {% assign has_custom_icon = false %}
+                {% assign icon_str = tier.icon | strip %}
+                {% if icon_str != blank and icon_str != 'default' and icon_str != 'null' and icon_str.size > 5 %}
+                  {% assign has_custom_icon = true %}
+                {% endif %}
+                
+                {% if has_custom_icon %}
+                  {% comment %} theme-check-disable RemoteAsset {% endcomment %}
+                  <img src="{{ tier.icon }}" alt="{{ tier.name }}" width="80" height="80" loading="lazy">
+                  {% comment %} theme-check-enable RemoteAsset {% endcomment %}
+                {% else %}
+                  {% assign icon_key = tier["defaultIcon"] | default: tier.default_icon | default: tier.defaultIcon | downcase %}
+                  {% case icon_key %}
+                    {% when 'bronze' %}
+                      <img src="{{ 'tier-bronze-frame.svg' | asset_url }}" alt="Bronze Tier" width="80" height="80" loading="lazy">
+                    {% when 'silver' %}
+                      <img src="{{ 'tier-silver-frame.svg' | asset_url }}" alt="Silver Tier" width="80" height="80" loading="lazy">
+                    {% when 'gold' %}
+                      <img src="{{ 'tier-gold-frame.svg' | asset_url }}" alt="Gold Tier" width="80" height="80" loading="lazy">
+                    {% else %}
+                      <img src="{{ 'tier-bronze-frame.svg' | asset_url }}" alt="Bronze Tier" width="80" height="80" loading="lazy">
+                  {% endcase %}
+                {% endif %}
+              </div>
+              
+              <h3 style="font-size: 24px; font-weight: 600; margin-bottom: 10px;">{{ tier.name }}</h3>
+              
+              {% comment %} Custom subtitle input logic {% endcomment %}
+              <p style="color: {{ block.settings.text_color }}; font-size: 16px; margin-bottom: 20px;">
+                {% if tier.description != blank %}
+                  {{ tier.description }}
+                {% else %}
+                  Earn {{ tier.threshold }} points
+                {% endif %}
+              </p>
+              
+              <div class="tier-benefits">
+                <div style="display: flex; align-items: center; gap: 8px; justify-content: center; margin-bottom: 20px;">
+                  <img src="{{ 'gift-icon-2.svg' | asset_url }}" alt="Gift" width="26" height="25" loading="lazy">
+                  <span style="color: #FF8D28; font-weight: 600; font-size: 20px;">
+                    {% assign first_benefit = tier.benefits | first %}
+                    {% if first_benefit.title %}
+                      {{ first_benefit.title }}
+                    {% else %}
+                      {{ first_benefit | default: 'Exclusive Rewards' }}
+                    {% endif %}
+                  </span>
+                </div>
+              </div>
+            </div>
+            
+            <div class="tier-status">
+              {% if is_current %}
+                <button class="loyalty-btn loyalty-btn-primary" style="width: 100%; cursor: default; background: #F7C56F; color: #000; border: none; font-weight: 800;">My level</button>
+              {% elsif is_unlocked %}
+                <button class="loyalty-btn loyalty-btn-primary" style="width: 100%; cursor: default; background: #F7C56F; color: #000; border: none; font-weight: 800;">Unlocked</button>
+              {% else %}
+                <button class="loyalty-btn loyalty-btn-primary" style="width: 100%; cursor: not-allowed; background: #F7C56F; color: #000; border: none; opacity: 0.5; font-weight: 800;">Not Unlocked</button>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+  {% if customer %}
+  document.addEventListener('DOMContentLoaded', async () => {
+    try {
+      const appUrl = 'https://frqq.zeabur.app';
+      const numericId = "{{ customer.id }}".split('/').pop();
+      const res = await fetch(`${appUrl}/api/customer/${numericId}/points`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.points !== undefined) {
+          const customerPoints = data.points;
+          let currentTierName = data.tier || 'Member';
+          
+          // Get threshold of the current tier from DOM
+          let currentTierThreshold = 0;
+          document.querySelectorAll('.tier-card').forEach(card => {
+            if (card.getAttribute('data-tier-name') === currentTierName) {
+              currentTierThreshold = parseInt(card.getAttribute('data-threshold') || '0', 10);
+            }
+          });
+
+          document.querySelectorAll('.tier-card').forEach(card => {
+            const threshold = parseInt(card.getAttribute('data-threshold') || '0', 10);
+            const tierName = card.getAttribute('data-tier-name');
+            const btn = card.querySelector('.tier-status button');
+            
+            if (tierName === currentTierName) {
+              card.classList.add('current-tier');
+              card.classList.remove('locked-tier');
+              card.style.background = '#FFF9EF';
+              card.style.borderColor = '#F7C56F';
+              if (btn) {
+                btn.className = 'loyalty-btn loyalty-btn-primary';
+                btn.style.opacity = '1';
+                btn.style.background = '#F7C56F';
+                btn.style.color = '#000';
+                btn.style.border = 'none';
+                btn.style.fontWeight = '800';
+                btn.style.cursor = 'default';
+                btn.textContent = 'My level';
+              }
+            } else if (currentTierThreshold > threshold) {
+              card.classList.remove('current-tier');
+              card.classList.remove('locked-tier');
+              card.style.background = '';
+              card.style.borderColor = '';
+              if (btn) {
+                btn.className = 'loyalty-btn loyalty-btn-primary';
+                btn.style.opacity = '1';
+                btn.style.background = '#F7C56F';
+                btn.style.color = '#000';
+                btn.style.border = 'none';
+                btn.style.fontWeight = '800';
+                btn.style.cursor = 'default';
+                btn.textContent = 'Unlocked';
+              }
+            } else {
+              card.classList.remove('current-tier');
+              card.classList.add('locked-tier');
+              card.style.background = '';
+              card.style.borderColor = '';
+              if (btn) {
+                btn.className = 'loyalty-btn loyalty-btn-primary';
+                btn.style.opacity = '0.5';
+                btn.style.background = '#F7C56F';
+                btn.style.color = '#000';
+                btn.style.border = 'none';
+                btn.style.fontWeight = '800';
+                btn.style.cursor = 'not-allowed';
+                btn.textContent = 'Not Unlocked';
+              }
+            }
+          });
+        }
+      }
+    } catch (e) {
+      console.error('Error fetching loyalty points:', e);
+    }
+  });
+  {% endif %}
+</script>
+
+<style>
+  {{ block.settings.custom_css }}
+</style>
+
+{% schema %}
+{
+  "name": "VIP Tiers",
+  "target": "section",
+  "stylesheet": "loyalty-blocks.css",
+  "settings": [
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Title",
+      "default": "VIP Tiers"
+    },
+    {
+      "type": "text",
+      "id": "subtitle",
+      "label": "Subtitle",
+      "default": "Enjoy exclusive benefits as you shop with us"
+    },
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Background Color",
+      "default": "transparent"
+    },
+    {
+      "type": "color",
+      "id": "title_color",
+      "label": "Title Color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text Color",
+      "default": "#4c4c4c"
+    },
+    {
+      "type": "textarea",
+      "id": "custom_css",
+      "label": "Custom CSS"
+    }
+  ]
+}
+{% endschema %}

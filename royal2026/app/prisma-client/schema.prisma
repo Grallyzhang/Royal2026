@@ -1,0 +1,177 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../app/prisma-client"
+}
+
+// Note that some adapters may set a maximum length for the String type by default, please ensure your strings are long
+// enough when changing adapters.
+// See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
+datasource db {
+  provider = "sqlite"
+  url      = "file:dev.sqlite"
+}
+
+model Session {
+  id                  String    @id
+  shop                String
+  state               String
+  isOnline            Boolean   @default(false)
+  scope               String?
+  expires             DateTime?
+  accessToken         String
+  userId              BigInt?
+  firstName           String?
+  lastName            String?
+  email               String?
+  accountOwner        Boolean   @default(false)
+  locale              String?
+  collaborator        Boolean?  @default(false)
+  emailVerified       Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+}
+
+model Settings {
+  id               Int     @id @default(autoincrement())
+  shop             String  @unique
+  appEmbed         Boolean @default(false)
+  redeemInCart     Boolean @default(false)
+  dedicatedPage    Boolean @default(false)
+  customerAccounts Boolean @default(false)
+  thankYouPage     Boolean @default(false)
+  productPage      Boolean @default(false)
+  checkout         Boolean @default(false)
+  upsellInCart     Boolean @default(false)
+}
+
+model Program {
+  id        Int      @id @default(autoincrement())
+  shop      String
+  type      String // "POINTS", "VIP", "PAID", "REFERRAL"
+  status    String // "ACTIVE", "INACTIVE"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([shop, type])
+}
+
+model Customer {
+  id             String   @id // Shopify Customer ID
+  firstName      String?
+  lastName       String?
+  email          String?
+  shop           String
+  points         Int      @default(0)
+  lifetimePoints Int      @default(0)
+  tier           String   @default("Bronze")
+  joinedAt       DateTime @default(now())
+  ordersCount    Int      @default(0)
+  totalSpent     Decimal  @default(0.00)
+
+  transactions PointTransaction[]
+}
+
+model PointTransaction {
+  id          Int      @id @default(autoincrement())
+  customerId  String
+  shop        String
+  amount      Int
+  type        String // "EARN", "REDEEM"
+  description String?
+  createdAt   DateTime @default(now())
+
+  customer Customer @relation(fields: [customerId], references: [id])
+}
+
+model VipTier {
+  id          String       @id @default(uuid())
+  shop        String
+  name        String
+  entryPoints Int
+  icon        String?      @default("default") // URL or identifier
+  benefits    VipBenefit[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@unique([shop, name])
+}
+
+model VipBenefit {
+  id        String   @id @default(uuid())
+  tierId    String
+  type      String // "AMOUNT_DISCOUNT", "PERCENTAGE_OFF", "FREE_SHIPPING", "PRODUCT_COLLECTION", "BONUS_POINTS"
+  value     String? // JSON string: { discountType: "FIXED_AMOUNT" | "PERCENTAGE", amount: 10, code: "...", collectionId: "..." }
+  tier      VipTier  @relation(fields: [tierId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ReferralSetting {
+  id     Int    @id @default(autoincrement())
+  shop   String @unique
+  status String @default("disabled") // "disabled", "enabled"
+
+  // Rewards (stored as JSON)
+  friendReward   String? // JSON: { type: "AMOUNT_DISCOUNT", value: {...} }
+  referrerReward String? // JSON: { type: "BONUS_POINTS", value: {...} }
+
+  // Referral customer account status
+  accountStatus String @default("without_account") // "without_account", "with_account"
+
+  // Social sharing options
+  shareFacebook Boolean @default(false)
+  shareTwitter  Boolean @default(false)
+  shareEmail    Boolean @default(false)
+  emailSubject  String?
+  shareMessage  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model CartLoyalty {
+  id      String  @id @default(uuid())
+  shop    String  @unique
+  enabled Boolean @default(false)
+
+  // Points earning rules
+  earnRate       Decimal @default(0.01) // Points per $1 spent
+  minOrderAmount Decimal @default(0.00)
+  maxEarnPoints  Int     @default(1000)
+
+  // Points redeeming rules
+  redeemRate      Decimal @default(0.01) // $ discount per point
+  minRedeemPoints Int     @default(100)
+  maxRedeemPoints Int     @default(1000)
+
+  // Display settings
+  showInCart   Boolean @default(true)
+  showInDrawer Boolean @default(true)
+  position     String  @default("bottom") // "top", "bottom", "custom"
+
+  // Styling settings
+  primaryColor   String  @default("#6366F1")
+  secondaryColor String  @default("#10B981")
+  borderRadius   Int     @default(8)
+  customCss      String? @default("")
+
+  // Behavior settings
+  autoApply Boolean @default(false)
+  showIcon  Boolean @default(true)
+  iconStyle String  @default("gift") // "gift", "star", "custom"
+
+  // Messages
+  earnMessage    String @default("Earn {points} points")
+  redeemMessage  String @default("Redeem {points} points for ${discount}")
+  successMessage String @default("Points applied successfully!")
+
+  // Advanced settings
+  excludeProducts    String? // JSON array of product IDs to exclude
+  excludeCollections String? // JSON array of collection IDs to exclude
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

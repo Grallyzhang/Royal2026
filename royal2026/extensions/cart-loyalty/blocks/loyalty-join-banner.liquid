@@ -1,0 +1,590 @@
+<!-- DEBUG: Loyalty Join Banner Block Loaded -->
+{{ 'loyalty-blocks.css' | asset_url | stylesheet_tag }}
+<script>
+  console.log("DEBUG: Loyalty Join Banner Block Loaded.");
+  console.log("DEBUG: Checking if loyalty-blocks.css is in document...");
+  document.addEventListener('DOMContentLoaded', () => {
+    const links = Array.from(document.querySelectorAll('link[rel="stylesheet"]'));
+    const cssLoaded = links.some(link => link.href.includes('loyalty-blocks.css'));
+    console.log("DEBUG: loyalty-blocks.css loaded via <link> tag:", cssLoaded);
+    if (!cssLoaded) {
+      console.warn("WARNING: loyalty-blocks.css might not be loaded. Please check if your theme outputs {{ content_for_header }}. We added an explicit fallback tag.");
+    }
+  });
+</script>
+
+<div class="loyalty-join-banner-wrapper">
+  <div class="loyalty-container">
+    <div class="loyalty-join-banner {% if customer %}loyalty-logged-in-banner{% endif %}" style="{% unless customer %}background-color: {{ block.settings.bg_color }};{% endunless %} color: {{ block.settings.text_color }}; --loyalty-primary-color: #F7C56F; --loyalty-secondary-color: #363853; --loyalty-text-color: #000000; --loyalty-text-grey: #4c4c4c; --loyalty-bg-color: #FFFFFF; --loyalty-bg-light: #F1F1F3;">
+      {% unless customer %}
+        <div class="loyalty-join-title" style="color: {{ block.settings.title_color }};">
+          {{ block.settings.title }}
+        </div>
+        <p class="loyalty-join-subtitle" style="color: {{ block.settings.text_color }};">{{ block.settings.subtitle }}</p>
+
+        <div class="loyalty-actions loyalty-actions-guest">
+          <a href="{{ routes.account_register_url }}" class="loyalty-btn loyalty-btn-primary">{{ block.settings.join_text }}</a>
+          <a href="{{ routes.account_login_url }}" class="loyalty-btn loyalty-btn-secondary">{{ block.settings.login_text }}</a>
+        </div>
+      {% else %}
+      {% assign points_name = shop.metafields.loyalty.points_name.value | default: 'Points' %}
+      {% assign app_points = customer.metafields.app.loyalty_points.value | default: '...' %}
+      {% assign customer_points = customer.metafields.loyalty.points.value | default: app_points %}
+      {% assign app_tier = customer.metafields.app.loyalty_tier.value %}
+      {% assign current_tier_name = customer.metafields.loyalty.tier.value | default: app_tier | default: '...' %}
+      {% assign vip_tiers = shop.metafields.loyalty.vip_tiers.value %}
+      {% assign current_tier_icon = '' %}
+      {% assign current_tier_default_icon = 'bronze' %}
+      {% assign next_tier_name = '' %}
+      {% assign next_tier_threshold = 0 %}
+      
+      <script>
+        // Fetch real points from API to override potentially cached liquid values
+        document.addEventListener('DOMContentLoaded', async () => {
+          const customerId = "{{ customer.id }}";
+          if (!customerId) return;
+          try {
+            const appUrl = 'https://frqq.zeabur.app';
+            const numericId = customerId.split('/').pop();
+            const res = await fetch(`${appUrl}/api/customer/${numericId}/points`);
+            if (res.ok) {
+              const data = await res.json();
+              if (data.points !== undefined) {
+                // Update global variable for popups
+                window.loyaltyCustomerPoints = data.points;
+                
+                const currentPointsName = "{{ points_name }}";
+                
+                // Update UI elements displaying points
+                document.querySelectorAll('.loyalty-points-display').forEach(el => {
+                  el.textContent = data.points + ' ' + currentPointsName;
+                });
+                document.querySelectorAll('.loyalty-points-display-number').forEach(el => {
+                  el.textContent = data.points;
+                });
+                
+                // Fetch and update correct VIP tier based on real points
+                updateVipTier(data.points, data.tier);
+              }
+            }
+          } catch (e) {
+            console.error('Error fetching real-time points:', e);
+          }
+        });
+
+        function updateVipTier(points, backendTier) {
+          try {
+            const tiersDataRaw = `{{ shop.metafields.loyalty.vip_tiers.value | json }}`;
+            if (!tiersDataRaw || tiersDataRaw === 'null') return;
+            const tiers = JSON.parse(tiersDataRaw);
+            if (!Array.isArray(tiers) || tiers.length === 0) return;
+
+            // Use the tier returned from Prisma backend
+            let currentTierName = backendTier || 'Member';
+            let currentTier = tiers.find(t => t.name === currentTierName);
+
+            // Fallback to lowest tier if the backend tier name is not found in the config
+            if (!currentTier) {
+              const sortedTiers = [...tiers].sort((a, b) => b.threshold - a.threshold);
+              currentTier = sortedTiers[sortedTiers.length - 1];
+            }
+
+            // Find next tier
+            const sortedTiersDesc = [...tiers].sort((a, b) => b.threshold - a.threshold);
+            let nextTier = null;
+            const currentTierIndex = sortedTiersDesc.findIndex(t => t.name === currentTier.name);
+            if (currentTierIndex > 0) {
+              nextTier = sortedTiersDesc[currentTierIndex - 1]; // sortedTiers is descending, so next tier is at index - 1
+            }
+
+            // Render Tier Data
+            const nameEl = document.getElementById('loyalty-tier-name-display');
+            if (nameEl && currentTier.name) {
+              nameEl.textContent = currentTier.name;
+            } else if (nameEl && currentTierName) {
+              nameEl.textContent = currentTierName;
+            }
+
+            const iconContainer = document.getElementById('loyalty-tier-icon-container');
+            if (iconContainer) {
+              const iconUrl = currentTier.icon && currentTier.icon !== 'default' && currentTier.icon !== 'null' ? currentTier.icon.trim() : '';
+              if (iconUrl.length > 5) {
+                iconContainer.innerHTML = `<img src="${iconUrl}" alt="${currentTier.name}" width="60" height="60" class="loyalty-tier-icon-img" loading="lazy">`;
+              } else {
+                // Use inline SVG fallback based on string matching
+                const defIcon = (currentTier.defaultIcon || currentTier.default_icon || 'bronze').toLowerCase();
+                let fallbackUrl = "{{ 'tier-bronze-frame.svg' | asset_url }}";
+                if (defIcon === 'silver') fallbackUrl = "{{ 'tier-silver-frame.svg' | asset_url }}";
+                else if (defIcon === 'gold') fallbackUrl = "{{ 'tier-gold-frame.svg' | asset_url }}";
+                
+                iconContainer.innerHTML = `<img src="${fallbackUrl}" alt="${currentTier.name}" width="60" height="60" class="loyalty-tier-icon-img" loading="lazy">`;
+              }
+            }
+
+            // Update Next Tier Progress
+            if (nextTier) {
+              const nextTierLabel = document.querySelector('.tier-progress-label');
+              if (nextTierLabel) nextTierLabel.textContent = `Next Tier: ${nextTier.name}`;
+              
+              const progressText = document.getElementById('tier-progress-text');
+              if (progressText) progressText.textContent = `${points} / ${nextTier.threshold}`;
+              
+              let progress = (points * 100) / nextTier.threshold;
+              if (progress > 100) progress = 100;
+              const bar = document.getElementById('tier-progress-bar');
+              if (bar) bar.style.width = progress + '%';
+            } else {
+              // Reached max tier
+              const progressContainer = document.querySelector('.tier-progress-container');
+              if (progressContainer) progressContainer.style.display = 'none';
+            }
+          } catch (e) {
+            console.error('Error parsing tier data:', e);
+          }
+        }
+      </script>
+      
+      {% if vip_tiers != blank %}
+        {% assign found_current = false %}
+        {% for tier in vip_tiers %}
+          {% if found_current and next_tier_name == '' %}
+            {% assign next_tier_name = tier.name %}
+            {% assign next_tier_threshold = tier.threshold %}
+          {% endif %}
+          
+          {% if tier.name == current_tier_name %}
+            {% assign found_current = true %}
+            {% assign icon_str = tier.icon | strip %}
+            {% if icon_str != blank and icon_str != 'default' and icon_str != 'null' and icon_str.size > 5 %}
+              {% assign current_tier_icon = tier.icon %}
+            {% endif %}
+            {% assign current_tier_default_icon = tier["defaultIcon"] | default: tier.default_icon | default: tier.defaultIcon | downcase %}
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+
+      <div class="loyalty-user-dashboard">
+        <h2 class="loyalty-dashboard-greeting">
+          Hi {% if customer.first_name != blank %}{{ customer.first_name }}{% if customer.last_name != blank %} {{ customer.last_name }}{% endif %}{% else %}{{ customer.email }}{% endif %}!
+        </h2>
+        <div class="loyalty-dashboard-stats">
+          <div class="loyalty-stat-item">
+            <div class="loyalty-stat-icon-wrapper-points">
+              <img src="{{ 'gift-icon-2.svg' | asset_url }}" alt="Gift" width="26" height="25" loading="lazy">
+            </div>
+            <div class="loyalty-stat-content">
+              <span class="loyalty-stat-label">You have:</span>
+              <span class="loyalty-points-display">{{ customer_points }} {{ points_name }}</span>
+            </div>
+          </div>
+          <div class="loyalty-stat-item">
+            <div class="tier-icon-wrapper">
+              <span id="loyalty-tier-icon-container">
+                {% if current_tier_icon != blank %}
+                  {% comment %} theme-check-disable RemoteAsset {% endcomment %}
+                  <img src="{{ current_tier_icon }}" alt="{{ current_tier_name }}" width="60" height="60" class="loyalty-tier-icon-img" loading="lazy">
+                  {% comment %} theme-check-enable RemoteAsset {% endcomment %}
+                {% else %}
+                  {% case current_tier_default_icon %}
+                    {% when 'bronze' %}
+                      <img src="{{ 'tier-bronze-frame.svg' | asset_url }}" alt="Bronze" width="60" height="60" class="loyalty-tier-icon-img" loading="lazy">
+                    {% when 'silver' %}
+                      <img src="{{ 'tier-silver-frame.svg' | asset_url }}" alt="Silver" width="60" height="60" class="loyalty-tier-icon-img" loading="lazy">
+                    {% when 'gold' %}
+                      <img src="{{ 'tier-gold-frame.svg' | asset_url }}" alt="Gold" width="60" height="60" class="loyalty-tier-icon-img" loading="lazy">
+                    {% else %}
+                      <img src="{{ 'tier-bronze-frame.svg' | asset_url }}" alt="Bronze" width="60" height="60" class="loyalty-tier-icon-img" loading="lazy">
+                  {% endcase %}
+                {% endif %}
+              </span>
+            </div>
+            <div class="loyalty-stat-content">
+              <span class="loyalty-stat-label">VIP Status</span>
+              <span id="loyalty-tier-name-display" class="loyalty-stat-value">{{ current_tier_name }}</span>
+            </div>
+          </div>
+        </div>
+
+        {% if next_tier_name != '' %}
+          <div class="tier-progress-container">
+            <input type="hidden" id="next-tier-threshold" value="{{ next_tier_threshold }}">
+            <div class="tier-progress-header">
+              <span class="tier-progress-label">Next Tier: {{ next_tier_name }}</span>
+              <span id="tier-progress-text" class="tier-progress-label">{{ customer_points }} / {{ next_tier_threshold }}</span>
+            </div>
+            <div class="tier-progress-track">
+              {% assign progress_percent = customer_points | times: 100.0 | divided_by: next_tier_threshold %}
+              {% if progress_percent > 100 %}{% assign progress_percent = 100 %}{% endif %}
+              <div id="tier-progress-bar" class="tier-progress-bar-inner" style="width: {{ progress_percent }}%;"></div>
+            </div>
+          </div>
+        {% endif %}
+
+        <p class="loyalty-dashboard-desc">Redeem your points for rewards</p>
+
+        <div class="loyalty-actions loyalty-dashboard-actions">
+          <button type="button" class="loyalty-btn loyalty-btn-secondary loyalty-btn-dashboard" onclick="openLoyaltyModal('redeem')">View rewards</button>
+          <button type="button" class="loyalty-btn loyalty-btn-secondary loyalty-btn-dashboard" onclick="openLoyaltyModal('earn')">Earn points</button>
+        </div>
+      </div>
+      {% endunless %}
+    </div>
+  </div>
+
+  {% if customer %}
+    <!-- Modal for Loyalty (Redeem / Earn) -->
+    <div id="loyalty-modal-overlay" class="loyalty-modal-overlay-custom" style="display: none;">
+      <div id="loyalty-modal-content" class="loyalty-modal-content-custom">
+        <button type="button" onclick="closeLoyaltyModal()" class="loyalty-modal-close-btn">&times;</button>
+        
+        <!-- Header -->
+        <h3 id="loyalty-modal-title" class="loyalty-modal-title">Title</h3>
+        
+        <!-- Points Summary -->
+        <div class="loyalty-modal-points-summary">
+          <div class="loyalty-modal-points-icon">{% render 'svgicon', icon: 'gift-icon' %}</div>
+          <span class="loyalty-modal-points-text">You have: <strong class="loyalty-points-display-number">{{ customer_points }}</strong> {{ points_name }}</span>
+        </div>
+
+        <!-- Content Area -->
+        <div id="loyalty-modal-body" class="loyalty-modal-body-content">
+          <!-- Dynamically populated via JS based on type -->
+        </div>
+      </div>
+    </div>
+
+    <script>
+      function openLoyaltyModal(type) {
+        const overlay = document.getElementById('loyalty-modal-overlay');
+        const title = document.getElementById('loyalty-modal-title');
+        const body = document.getElementById('loyalty-modal-body');
+        
+        overlay.style.display = 'flex';
+        body.innerHTML = ''; // clear previous
+        
+        // Set the points variable explicitly here inside the function instead of trying to pass it from liquid globally
+        // This was throwing ReferenceErrors if window.loyaltyCustomerPoints wasn't set yet.
+        const currentPoints = typeof window.loyaltyCustomerPoints !== 'undefined' ? window.loyaltyCustomerPoints : parseInt("{{ customer_points | default: '0' }}", 10) || 0;
+
+        if (type === 'redeem') {
+          title.textContent = 'Redeem Rewards';
+          // Render Ways to Redeem logic
+          {% assign ways_to_redeem = shop.metafields.loyalty.ways_to_redeem.value %}
+          {% if ways_to_redeem != blank %}
+            let redeemHtml = '<ul class="loyalty-reward-list">';
+            {% for rule in ways_to_redeem %}
+              {% assign rule_cost = rule.pointsCost | default: 0 %}
+              
+              redeemHtml += `
+                <li class="redeem-rule-item loyalty-reward-item" data-cost="{{ rule_cost }}" style="opacity: ${ currentPoints >= {{ rule_cost }} ? '1' : '0.5' }; pointer-events: ${ currentPoints >= {{ rule_cost }} ? 'auto' : 'none' };">
+                    <div class="loyalty-reward-info">
+                      <div class="loyalty-reward-title">{{ rule.title | escape }}</div>
+                      <div class="loyalty-reward-cost">{{ rule_cost }} {{ points_name }}</div>
+                    </div>
+                    ${ currentPoints >= {{ rule_cost }} ? '<button class="loyalty-btn loyalty-btn-primary loyalty-reward-btn" onclick="claimReward(\'{{ rule.id | escape }}\', {{ rule_cost }}, event)">Redeem</button>' : '<button class="loyalty-btn loyalty-btn-secondary loyalty-reward-btn" style="opacity: 0.5;" disabled>Redeem</button>' }
+                  </li>
+              `;
+            {% endfor %}
+            redeemHtml += '</ul>';
+            body.innerHTML = redeemHtml;
+          {% else %}
+            body.innerHTML = '<p class="loyalty-empty-state">No rewards available at the moment.</p>';
+          {% endif %}
+          
+        } else if (type === 'earn') {
+          title.textContent = 'Earn Points';
+          // Render Ways to Earn logic
+          {% assign ways_to_earn = shop.metafields.loyalty.ways_to_earn.value %}
+          {% if ways_to_earn != blank %}
+            let earnHtml = '<ul class="loyalty-reward-list">';
+            {% for rule in ways_to_earn %}
+              // Assuming a way to check if user completed a rule
+              {% assign is_completed = false %}
+              {% if rule.type == 'SIGN_UP' and customer %}
+                {% assign is_completed = true %}
+              {% endif %}
+              
+              {% assign btn_text = 'Earn' %}
+              {% case rule.type %}
+                {% when 'PLACE_ORDER' %}
+                  {% assign btn_text = 'Keep Shopping' %}
+                {% when 'SIGN_UP' %}
+                  {% assign btn_text = 'Join now' %}
+                {% when 'FOLLOW_X' %}
+                  {% assign btn_text = 'Follow' %}
+                {% when 'FOLLOW_INSTAGRAM' %}
+                  {% assign btn_text = 'Follow' %}
+                {% when 'FOLLOW_TIKTOK' %}
+                  {% assign btn_text = 'Follow' %}
+                {% when 'LIKE_FACEBOOK' %}
+                  {% assign btn_text = 'Like' %}
+                {% when 'SHARE_FACEBOOK' %}
+                  {% assign btn_text = 'Share' %}
+                {% when 'SHARE_X' %}
+                  {% assign btn_text = 'Share' %}
+                {% when 'VISIT_LINK' %}
+                  {% assign btn_text = 'Visit' %}
+                {% when 'SUBSCRIBE_NEWSLETTER' %}
+                  {% assign btn_text = 'Subscribe' %}
+                {% when 'BIRTHDAY' %}
+                  {% assign btn_text = 'Set now' %}
+              {% endcase %}
+              
+              {% if rule.type == 'PLACE_ORDER' %}
+                earnHtml += `
+                  <li class="loyalty-reward-item">
+                    <div class="loyalty-reward-info">
+                      <div class="loyalty-reward-title">{{ rule.title | escape }}</div>
+                      <div class="loyalty-reward-cost">
+                        {% if rule.settings.rewardType == 'percentage' %}
+                           Earn {{ rule.points }} {{ points_name }} for every {{ 100 | money }} spent
+                        {% else %}
+                           Earn {{ rule.points }} {{ points_name }} for every order
+                        {% endif %}
+                      </div>
+                    </div>
+                    <a href="{{ routes.all_products_collection_url }}" class="loyalty-btn loyalty-btn-secondary loyalty-reward-btn" style="margin-left: auto; width: 200px; max-width: 200px; min-width: 200px; text-align: center; justify-content: center;">{{ btn_text }}</a>
+                  </li>
+                `;
+              {% else %}
+                earnHtml += `
+                  <li class="loyalty-reward-item">
+                    <div class="loyalty-reward-info">
+                      <div class="loyalty-reward-title">{{ rule.title | escape }}</div>
+                      <div class="loyalty-reward-cost">{{ rule.points }} {{ points_name }}</div>
+                    </div>
+                    ${ {{ is_completed }} 
+                        ? '<div class="loyalty-task-completed-icon" style="color: #363853; display: flex; align-items: center; justify-content: center; gap: 4px; margin-left: auto; width: 200px; max-width: 200px; min-width: 200px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" fill="currentColor"/></svg> <span style="font-size: 14px; font-weight: 600;">Completed</span></div>' 
+                        : '<button class="loyalty-btn loyalty-btn-secondary popup-earn-btn loyalty-reward-btn" data-rule-type="{{ rule.type }}" style="margin-left: auto; width: 200px; max-width: 200px; min-width: 200px; text-align: center; justify-content: center;">{{ btn_text }}</button>' 
+                    }
+                  </li>
+                `;
+              {% endif %}
+            {% endfor %}
+            earnHtml += '</ul>';
+            body.innerHTML = earnHtml;
+            
+            // Check completed tasks from API for dynamic update
+            if (window.loyaltyCompletedTasks && window.loyaltyCompletedTasks.length > 0) {
+              updatePopupEarnButtons();
+            } else {
+              fetchCompletedTasks();
+            }
+          {% else %}
+            body.innerHTML = '<p class="loyalty-empty-state">No earn rules configured.</p>';
+          {% endif %}
+        }
+      }
+
+      function closeLoyaltyModal() {
+        document.getElementById('loyalty-modal-overlay').style.display = 'none';
+      }
+
+      function claimReward(ruleId, cost, event) {
+        if (!ruleId) {
+          alert('Error: Rule ID is missing. Please contact support.');
+          return;
+        }
+        
+        // Disable the button to prevent multiple clicks
+        const btn = event ? event.target : null;
+        let originalText = 'Redeem';
+        if (btn) {
+          originalText = btn.textContent;
+          btn.textContent = 'Processing...';
+          btn.style.pointerEvents = 'none';
+          btn.style.opacity = '0.7';
+        }
+        
+        const customerId = "{{ customer.id }}";
+        const shopDomain = "{{ shop.domain }}";
+        
+        // Generate a random discount code (or have your backend generate one)
+        const randomStr = Math.random().toString(36).substring(2, 8).toUpperCase();
+        const discountPrefix = {{ shop.metafields.loyalty.discount_code_prefix.value | default: 'LOV' | json }};
+        const generatedCode = `${discountPrefix}-${randomStr}`;
+        
+        const appUrl = 'https://frqq.zeabur.app';
+        fetch(`${appUrl}/api/redeem`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            customerId: customerId,
+            shop: shopDomain,
+            ruleId: ruleId.toString(),
+            pointsCost: parseInt(cost, 10),
+            discountCode: generatedCode
+          })
+        })
+        .then(res => res.json())
+        .then(data => {
+          if (data.success) {
+            // Update points locally
+            window.loyaltyCustomerPoints -= parseInt(cost, 10);
+            
+            const currentPointsName = "{{ points_name }}";
+            
+            // Update UI elements displaying points
+            document.querySelectorAll('.loyalty-points-display').forEach(el => {
+              el.textContent = window.loyaltyCustomerPoints + ' ' + currentPointsName;
+            });
+            document.querySelectorAll('.loyalty-points-display-number').forEach(el => {
+              el.textContent = window.loyaltyCustomerPoints;
+            });
+            
+            // Re-render the modal to update disabled states based on new point balance
+            openLoyaltyModal('redeem');
+            
+            // Show success message with code
+            alert(`Success! Your discount code is: ${generatedCode}`);
+          } else {
+            alert(data.error || 'Failed to redeem points.');
+            if (btn) {
+              btn.textContent = originalText;
+              btn.style.pointerEvents = 'auto';
+              btn.style.opacity = '1';
+            }
+          }
+        })
+        .catch(e => {
+          console.error('Error redeeming points:', e);
+          alert('An error occurred. Please try again.');
+          if (btn) {
+            btn.textContent = originalText;
+            btn.style.pointerEvents = 'auto';
+            btn.style.opacity = '1';
+          }
+        });
+      }
+
+      window.loyaltyCompletedTasks = window.loyaltyCompletedTasks || [];
+
+      async function fetchCompletedTasks() {
+        const customerId = "{{ customer.id }}";
+        if (!customerId) return;
+        
+        try {
+          const appUrl = 'https://frqq.zeabur.app';
+          const res = await fetch(`${appUrl}/api/activity/${customerId}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.transactions) {
+              window.loyaltyCompletedTasks = data.transactions
+                .filter(t => t.type === 'EARN')
+                .map(t => t.description);
+              updatePopupEarnButtons();
+            }
+          }
+        } catch (e) {
+          console.error('Error fetching activities:', e);
+        }
+      }
+
+      function updatePopupEarnButtons() {
+        const btns = document.querySelectorAll('.popup-earn-btn');
+        btns.forEach(btn => {
+          const type = btn.getAttribute('data-rule-type');
+          if (type && type !== 'PLACE_ORDER' && type !== 'SIGN_UP' && window.loyaltyCompletedTasks.includes(type)) {
+            const parent = btn.parentElement;
+            btn.remove();
+            const check = document.createElement('div');
+            check.className = 'loyalty-task-completed-icon';
+            check.style.cssText = 'color: #363853; display: flex; align-items: center; justify-content: center; gap: 4px; margin-left: auto; width: 200px; max-width: 200px; min-width: 200px;';
+            check.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" fill="currentColor"/></svg> <span style="font-size: 14px; font-weight: 600;">Completed</span>';
+            parent.appendChild(check);
+          }
+        });
+      }
+    </script>
+  {% endif %}
+</div>
+
+<style>
+  .loyalty-logged-in-banner {
+    {% if block.settings.bg_image != blank %}
+      background-image: url('{{ block.settings.bg_image | image_url: width: 2000 }}');
+    {% else %}
+      background-color: {{ block.settings.logged_in_bg_color }};
+    {% endif %}
+  }
+  .loyalty-logged-in-banner::before {
+    {% if block.settings.bg_image != blank %}
+    background: linear-gradient(90deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.6) 30%, rgba(0,0,0,0.4) 50%, rgba(0,0,0,0) 100%);
+    {% endif %}
+  }
+  {{ block.settings.custom_css }}
+</style>
+
+{% schema %}
+{
+  "name": "Loyalty Join Banner",
+  "target": "section",
+  "stylesheet": "loyalty-blocks.css",
+  "settings": [
+    {
+      "type": "richtext",
+      "id": "title",
+      "label": "Title",
+      "default": "<p>Join our <strong>Loyalty Program</strong> for <strong>rewards</strong></p>"
+    },
+    {
+      "type": "text",
+      "id": "subtitle",
+      "label": "Subtitle",
+      "default": "Earn points and redeem them for rewards"
+    },
+    {
+      "type": "text",
+      "id": "join_text",
+      "label": "Join Button Text",
+      "default": "join program"
+    },
+    {
+      "type": "text",
+      "id": "login_text",
+      "label": "Login Button Text",
+      "default": "log in"
+    },
+    {
+      "type": "text",
+      "id": "rewards_link",
+      "label": "Rewards Page Link",
+      "default": "/pages/rewards"
+    },
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Background Color (Not Logged in)",
+      "default": "transparent"
+    },
+    {
+      "type": "color",
+      "id": "logged_in_bg_color",
+      "label": "Background Color (Logged in Fallback)",
+      "default": "transparent"
+    },
+    {
+      "type": "color",
+      "id": "title_color",
+      "label": "Title Color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text Color",
+      "default": "#000000"
+    },
+    {
+      "type": "image_picker",
+      "id": "bg_image",
+      "label": "Background Image (Logged in)"
+    },
+    {
+      "type": "textarea",
+      "id": "custom_css",
+      "label": "Custom CSS"
+    }
+  ]
+}
+{% endschema %}
