@@ -2,11 +2,12 @@
 
 client_id = "1208e2f2fee8998629b5c0806ac9acb5"
 name = "Royal2026-dev"
-application_url = "https://frqq.zeabur.app"
+application_url = "https://frqq.zeabur.app/"
 embedded = true
 
 [build]
 automatically_update_urls_on_dev = true
+include_config_on_deploy = true
 
 [webhooks]
 api_version = "2026-04"
@@ -19,40 +20,9 @@ api_version = "2026-04"
   topics = [ "app/scopes_update" ]
   uri = "/webhooks/app/scopes_update"
 
-  [[webhooks.subscriptions]]
-  topics = [ "orders/create" ]
-  uri = "/webhooks/orders/create"
-
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "write_products,read_customers,write_customers,read_locales,write_locales,customer_read_customers,customer_write_customers,read_orders,write_discounts,write_files,read_files"
+scopes = "write_products,read_customers,read_orders,read_locales"
 
 [auth]
-redirect_urls = [ "https://frqq.zeabur.app/auth/callback", "https://frqq.zeabur.app/auth/shopify/callback", "https://frqq.zeabur.app/api/auth/callback" ]
-
-# --- App Metafields Definitions for Loyalty ---
-# Customer Points
-[customer.metafields.app.loyalty_points]
-type = "number_integer"
-name = "Loyalty Points"
-description = "Customer's current loyalty points balance"
-access.customer_account = "read_write"
-access.admin = "merchant_read_write"
-access.storefront = "public_read"
-
-# Customer Tier
-[customer.metafields.app.loyalty_tier]
-type = "single_line_text_field"
-name = "Loyalty Tier"
-description = "Current VIP Tier Name"
-access.customer_account = "read_write"
-access.admin = "merchant_read_write"
-access.storefront = "public_read"
-
-# Customer Birthday
-[customer.metafields.app.birthday]
-type = "single_line_text_field"
-name = "Birthday"
-description = "Customer's birthday"
-access.customer_account = "read_write"
-access.admin = "merchant_read_write"
+redirect_urls = [ "https://frqq.zeabur.app/api/auth" ]

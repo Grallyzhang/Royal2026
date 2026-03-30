@@ -1,1 +1,0 @@
-const { PrismaClient } = require('./app/prisma-client2'); const prisma = new PrismaClient(); prisma.vipTier.findMany().then(tiers => { console.log(JSON.stringify(tiers, null, 2)); process.exit(0); });
