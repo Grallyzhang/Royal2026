@@ -115,7 +115,7 @@ function OrderPoint() {
           <s-text type="strong">
             {points !== null 
               ? i18n.translate('orderPoint.title', { points }) 
-              : 'Loading...'}
+              : i18n.translate('orderPoint.loading')}
           </s-text>
           <s-text color="subdued">
             {i18n.translate('orderPoint.description')}
@@ -123,7 +123,7 @@ function OrderPoint() {
         </s-stack>
         
         <s-button href="shopify:customer-account/profile">
-          Go to Royalty Page
+          {i18n.translate('orderPoint.goToRoyaltyPage')}
         </s-button>
       </s-grid>
     </s-box>

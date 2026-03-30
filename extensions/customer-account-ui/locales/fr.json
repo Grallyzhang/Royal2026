@@ -3,7 +3,9 @@
   "orderPoint": {
     "name": "Point de commande",
     "title": "Vous avez {{points}} points",
-    "description": "Utilisez vos points pour obtenir des réductions sur votre prochaine commande"
+    "description": "Utilisez vos points pour obtenir des réductions sur votre prochaine commande",
+    "loading": "Chargement...",
+    "goToRoyaltyPage": "Aller à la page des récompenses"
   },
   "profilePoint": {
     "name": "Point de profil",
@@ -24,18 +26,24 @@
     "saveFailed": "Échec de l'enregistrement",
     "saveError": "Une erreur s'est produite lors de l'enregistrement, veuillez réessayer",
     "birthdayFormatError": "Le format de l'anniversaire doit être AAAA-MM-JJ",
+    "customerIdNotFound": "Identifiant client introuvable. Veuillez rafraîchir la page.",
     "setButton": "DÉFINIR",
     "setYourBirthday": "Définir votre anniversaire",
     "vipTiers": "Niveaux VIP",
     "currentTier": "Niveau actuel",
     "benefits": "Avantages",
     "earnPointsToReach": "Gagnez {{points}} points pour atteindre {{tier}}",
+    "highestTierReached": "Niveau le plus élevé atteint",
+    "exclusiveRewards": "Récompenses exclusives",
+    "unlockExclusiveRewards": "Débloquer des récompenses exclusives",
     "referFriend": "Parrainer un ami",
     "referFriendDesc": "Partagez votre lien de parrainage avec vos amis et gagnez des récompenses lorsqu'ils effectuent un achat.",
     "activity": "Activité",
     "vipTierAchieved": "Niveau VIP atteint",
     "earnPoints": "Gagner des points",
     "redeemRewards": "Échanger des récompenses",
+    "earnedPointsText": "+{{amount}} points",
+    "spentPointsText": "{{amount}} points",
     "noRecentActivity": "Aucune activité récente.",
     "noRedemptionRules": "Aucune règle d'échange configurée.",
     "noEarningRules": "Aucune règle de gain configurée.",
@@ -53,7 +61,8 @@
     "subscribe": "S'abonner",
     "setNow": "Définir maintenant",
     "earnPointsForSpent": "Gagnez {{points}} {{pointsName}} pour chaque 1,00 $ dépensé",
-    "earnPointsForOrder": "Gagnez {{points}} {{pointsName}} pour chaque commande"
+    "earnPointsForOrder": "Gagnez {{points}} {{pointsName}} pour chaque commande",
+    "progressComplete": "{{percent}}% terminé"
   },
   "viewRewards": "Voir les récompenses"
 }

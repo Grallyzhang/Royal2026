@@ -3,7 +3,9 @@
   "orderPoint": {
     "name": "Order Point",
     "title": "You have {{points}} points",
-    "description": "Use your points to get discounts on your next order"
+    "description": "Use your points to get discounts on your next order",
+    "loading": "Loading...",
+    "goToRoyaltyPage": "Go to Royalty Page"
   },
   "profilePoint": {
     "name": "Profile Point",
@@ -24,18 +26,24 @@
     "saveFailed": "Failed to save",
     "saveError": "An error occurred while saving, please try again",
     "birthdayFormatError": "Birthday format should be YYYY-MM-DD",
+    "customerIdNotFound": "Customer ID not found. Please refresh the page.",
     "setButton": "SET",
     "setYourBirthday": "Set Your Birthday",
     "vipTiers": "VIP Tiers",
     "currentTier": "Current Tier",
     "benefits": "Benefits",
     "earnPointsToReach": "Earn {{points}} points to reach {{tier}}",
+    "highestTierReached": "Highest tier reached",
+    "exclusiveRewards": "Exclusive Rewards",
+    "unlockExclusiveRewards": "Unlock exclusive rewards",
     "referFriend": "Refer a friend",
     "referFriendDesc": "Share your referral link with your friends and earn rewards when they make a purchase.",
     "activity": "Activity",
     "vipTierAchieved": "VIP tier achieved",
     "earnPoints": "Earn points",
     "redeemRewards": "Redeem rewards",
+    "earnedPointsText": "+{{amount}} points",
+    "spentPointsText": "{{amount}} points",
     "noRecentActivity": "No recent activity.",
     "noRedemptionRules": "No redemption rules configured.",
     "noEarningRules": "No earning rules configured.",
@@ -53,7 +61,8 @@
     "subscribe": "Subscribe",
     "setNow": "Set now",
     "earnPointsForSpent": "Earn {{points}} {{pointsName}} for every $1.00 spent",
-    "earnPointsForOrder": "Earn {{points}} {{pointsName}} for every order"
+    "earnPointsForOrder": "Earn {{points}} {{pointsName}} for every order",
+    "progressComplete": "{{percent}}% complete"
   },
   "viewRewards": "View rewards"
 }

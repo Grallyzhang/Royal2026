@@ -226,13 +226,13 @@ function ProfileLoyalty() {
       console.log('[Tier Calc] Points needed:', needed, '| Progress (0-1):', progress);
       setPointsToNextTier(needed);
       setProgressValue(Math.min(1, Math.max(0, progress)) || 0);
-      setCurrentBenefit('Unlock exclusive rewards');
+      setCurrentBenefit(i18n.translate('profilePoint.unlockExclusiveRewards') || 'Unlock exclusive rewards');
     } else if (current) {
       console.log('[Tier Calc] Case 2: Has current tier.');
       setCurrentTier(current.name);
       const benefitText = current.benefits && current.benefits.length > 0 
-        ? (current.benefits[0].title || current.benefits[0] || 'Exclusive Rewards')
-        : 'Exclusive Rewards';
+        ? (current.benefits[0].title || current.benefits[0] || i18n.translate('profilePoint.exclusiveRewards') || 'Exclusive Rewards')
+        : (i18n.translate('profilePoint.exclusiveRewards') || 'Exclusive Rewards');
       setCurrentBenefit(benefitText);
 
       if (next) {
@@ -471,7 +471,7 @@ function ProfileLoyalty() {
     if (!birthdayInput) return;
     
     if (!customerId) {
-      setBirthdayError('Customer ID not found. Please refresh the page.');
+      setBirthdayError(i18n.translate('profilePoint.customerIdNotFound') || 'Customer ID not found. Please refresh the page.');
       return;
     }
 
@@ -580,14 +580,14 @@ function ProfileLoyalty() {
                   <s-text color="subdued">
                     {i18n.translate('profilePoint.earnPointsToReach', { points: pointsToNextTier, tier: nextTier })}
                   </s-text>
-                  <s-progress value={progressValue === 0 ? 0.001 : progressValue} tone="auto" accessibility-label={`${Math.round(progressValue * 100)}% complete`} />
+                  <s-progress value={progressValue === 0 ? 0.001 : progressValue} tone="auto" accessibility-label={i18n.translate('profilePoint.progressComplete', { percent: Math.round(progressValue * 100) })} />
                 </s-stack>
               ) : (
                 <s-stack direction="block" gap="small">
                   <s-text color="subdued">
                     {i18n.translate('profilePoint.highestTierReached')}
                   </s-text>
-                  <s-progress value={1} tone="auto" accessibility-label="100% complete" />
+                  <s-progress value={1} tone="auto" accessibility-label={i18n.translate('profilePoint.progressComplete', { percent: 100 })} />
                 </s-stack>
               )}
             </s-box>
@@ -616,10 +616,16 @@ function ProfileLoyalty() {
                 activities.slice(0, 5).map((act, index) => {
                   const isTier = act.type === 'TIER_UPGRADE';
                   const title = isTier ? i18n.translate('profilePoint.vipTierAchieved') : (act.description || (act.type === 'EARN' ? i18n.translate('profilePoint.earnPoints') : i18n.translate('profilePoint.redeemRewards')));
-                  const rightText = isTier ? act.description : `${act.amount > 0 ? '+' : ''}${act.amount} ${i18n.translate('profilePoint.points')}`;
+                  const rightText = isTier ? act.description : (act.amount > 0 ? i18n.translate('profilePoint.earnedPointsText', { amount: act.amount }) : i18n.translate('profilePoint.spentPointsText', { amount: act.amount }));
                   
                   const d = new Date(act.createdAt);
-                  const dateStr = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${d.getHours()}:${d.getMinutes().toString().padStart(2, '0')}`;
+                  const dateStr = new Intl.DateTimeFormat(i18n.locale || 'en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric',
+                    hour: 'numeric',
+                    minute: '2-digit'
+                  }).format(d);
 
                   return (
                     <s-box key={act.id}>
