@@ -141,6 +141,7 @@ body {
   right: 0;
   bottom: 0;
   z-index: 1;
+  border-radius: 8px;
 }
 
 .tier-icon-wrapper {
@@ -159,6 +160,14 @@ body {
 }
 
 /* Referral Banner */
+.loyalty-referral-banner-wrapper {
+  margin: 60px auto !important;
+}
+
+.loyalty-referral-banner {
+  padding: 20px 40px !important;
+}
+
 .referral-text {
   font-size: 16px;
   margin-bottom: 8px;
@@ -323,7 +332,7 @@ body {
   text-align: left;
 }
 .loyalty-logged-in-banner {
-  padding: 40px 60px;
+  padding: 0 60px;
   text-align: left;
   position: relative;
   z-index: 2;
@@ -363,11 +372,15 @@ body {
   flex-direction: column;
   align-items: flex-start;
   text-align: left;
+  margin: 40px 0;
+  position: relative;
+  z-index: 2;
 }
 .loyalty-dashboard-greeting {
   font-size: 24px;
   font-weight: 600;
   margin-bottom: 24px;
+  color: #ffffff;
 }
 .loyalty-dashboard-stats {
   display: flex;
@@ -398,14 +411,17 @@ body {
 .loyalty-stat-label {
   font-size: 14px;
   margin-bottom: 4px;
+  color: #ffffff;
 }
 .loyalty-points-display {
   font-size: 24px;
   font-weight: 700;
+  color: #ffffff;
 }
 .loyalty-stat-value {
   font-size: 24px;
   font-weight: 700;
+  color: #ffffff;
 }
 
 /* Progress Bar */
@@ -422,6 +438,7 @@ body {
 }
 .tier-progress-label {
   font-size: 14px;
+  color: #ffffff;
 }
 .tier-progress-track {
   width: 100%;
@@ -439,6 +456,7 @@ body {
 .loyalty-dashboard-desc {
   margin-bottom: 24px;
   font-size: 16px;
+  color: #ffffff;
 }
 .loyalty-dashboard-actions {
   justify-content: flex-start;
@@ -603,7 +621,15 @@ body {
     padding: 40px 20px !important;
   }
   .loyalty-logged-in-banner {
-    padding: 40px 20px !important;
+    padding: 0 20px !important;
+  }
+
+  .loyalty-referral-banner-wrapper {
+    margin: 40px auto !important;
+  }
+
+  .loyalty-referral-banner {
+    padding: 20px 20px !important;
   }
 
   .loyalty-actions {
