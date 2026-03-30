@@ -13,19 +13,20 @@
   });
 </script>
 
-<div class="loyalty-join-banner {% if customer %}loyalty-logged-in-banner{% endif %}" style="{% unless customer %}background-color: {{ block.settings.bg_color }};{% endunless %} color: {{ block.settings.text_color }}; --loyalty-primary-color: #F7C56F; --loyalty-secondary-color: #363853; --loyalty-text-color: #000000; --loyalty-text-grey: #4c4c4c; --loyalty-bg-color: #FFFFFF; --loyalty-bg-light: #F1F1F3;">
+<div class="loyalty-join-banner-wrapper">
   <div class="loyalty-container">
-    {% unless customer %}
-      <div class="loyalty-join-title" style="color: {{ block.settings.title_color }};">
-        {{ block.settings.title }}
-      </div>
-      <p class="loyalty-join-subtitle" style="color: {{ block.settings.text_color }};">{{ block.settings.subtitle }}</p>
+    <div class="loyalty-join-banner {% if customer %}loyalty-logged-in-banner{% endif %}" style="{% unless customer %}background-color: {{ block.settings.bg_color }};{% endunless %} color: {{ block.settings.text_color }}; --loyalty-primary-color: #F7C56F; --loyalty-secondary-color: #363853; --loyalty-text-color: #000000; --loyalty-text-grey: #4c4c4c; --loyalty-bg-color: #FFFFFF; --loyalty-bg-light: #F1F1F3;">
+      {% unless customer %}
+        <div class="loyalty-join-title" style="color: {{ block.settings.title_color }};">
+          {{ block.settings.title }}
+        </div>
+        <p class="loyalty-join-subtitle" style="color: {{ block.settings.text_color }};">{{ block.settings.subtitle }}</p>
 
-      <div class="loyalty-actions loyalty-actions-guest">
-        <a href="{{ routes.account_register_url }}" class="loyalty-btn loyalty-btn-primary">{{ block.settings.join_text }}</a>
-        <a href="{{ routes.account_login_url }}" class="loyalty-btn loyalty-btn-secondary">{{ block.settings.login_text }}</a>
-      </div>
-    {% else %}
+        <div class="loyalty-actions loyalty-actions-guest">
+          <a href="{{ routes.account_register_url }}" class="loyalty-btn loyalty-btn-primary">{{ block.settings.join_text }}</a>
+          <a href="{{ routes.account_login_url }}" class="loyalty-btn loyalty-btn-secondary">{{ block.settings.login_text }}</a>
+        </div>
+      {% else %}
       {% assign points_name = shop.metafields.loyalty.points_name.value | default: 'Points' %}
       {% assign app_points = customer.metafields.app.loyalty_points.value | default: '...' %}
       {% assign customer_points = customer.metafields.loyalty.points.value | default: app_points %}
@@ -226,7 +227,8 @@
           <button type="button" class="loyalty-btn loyalty-btn-secondary loyalty-btn-dashboard" onclick="openLoyaltyModal('earn')">Earn points</button>
         </div>
       </div>
-    {% endunless %}
+      {% endunless %}
+    </div>
   </div>
 
   {% if customer %}

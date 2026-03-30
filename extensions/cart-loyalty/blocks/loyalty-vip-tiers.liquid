@@ -35,7 +35,7 @@
           
           <div class="loyalty-card tier-card {% if is_current %}current-tier{% endif %} {% unless is_unlocked or is_current %}locked-tier{% endunless %}" data-threshold="{{ tier.threshold }}" data-tier-name="{{ tier.name | escape }}" {% if is_current %}style="background: #FFF9EF; border-color: #F7C56F;"{% endif %}>
             <div class="tier-content">
-              <div class="tier-icon" style="margin-bottom: 20px;">
+              <div class="tier-icon">
                 {% assign has_custom_icon = false %}
                 {% assign icon_str = tier.icon | strip %}
                 {% if icon_str != blank and icon_str != 'default' and icon_str != 'null' and icon_str.size > 5 %}
