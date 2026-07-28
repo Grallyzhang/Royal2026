@@ -23,7 +23,9 @@
 
         // Call our backend API to generate a discount code for the friend
         const shopDomain = Shopify.shop || window.location.hostname;
-        const apiRes = await fetch('https://frqq.zeabur.app/api/referral/claim', {
+        const apiUrl = window.LoyaltyAPI?.getApiUrl?.('/api/referral/claim');
+        if (!apiUrl) return;
+        const apiRes = await fetch(apiUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

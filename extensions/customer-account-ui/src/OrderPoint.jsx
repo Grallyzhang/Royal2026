@@ -1,6 +1,7 @@
 import '@shopify/ui-extensions/preact';
 import { render } from 'preact';
 import { useState, useEffect } from 'preact/hooks';
+import { getCustomerAccountApiUrl } from './app-url.js';
 
 export default async () => {
   render(<OrderPoint />, document.body);
@@ -47,7 +48,7 @@ function OrderPoint() {
            console.log('[OrderPoint] Fetching from Prisma API for customer ID:', numericId);
            try {
              const token = await shopify.sessionToken.get();
-             const apiRes = await fetch(`https://frqq.zeabur.app/api/customer/${numericId}/points`, {
+             const apiRes = await fetch(getCustomerAccountApiUrl(`/api/customer/${numericId}/points`), {
                method: 'POST',
                headers: {
                  'Content-Type': 'application/json',

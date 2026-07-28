@@ -44,7 +44,8 @@
           const customerId = "{{ customer.id }}";
           if (!customerId) return;
           try {
-            const appUrl = 'https://frqq.zeabur.app';
+            const appUrl = window.LoyaltyAPI?.getAppUrl?.();
+            if (!appUrl) return;
             const numericId = customerId.split('/').pop();
             const res = await fetch(`${appUrl}/api/customer/${numericId}/points`);
             if (res.ok) {
@@ -404,7 +405,8 @@
         const discountPrefix = {{ shop.metafields.loyalty.discount_code_prefix.value | default: 'LOV' | json }};
         const generatedCode = `${discountPrefix}-${randomStr}`;
         
-        const appUrl = 'https://frqq.zeabur.app';
+        const appUrl = window.LoyaltyAPI?.getAppUrl?.();
+        if (!appUrl) return;
         fetch(`${appUrl}/api/redeem`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -464,7 +466,8 @@
         if (!customerId) return;
         
         try {
-          const appUrl = 'https://frqq.zeabur.app';
+          const appUrl = window.LoyaltyAPI?.getAppUrl?.();
+          if (!appUrl) return;
           const res = await fetch(`${appUrl}/api/activity/${customerId}`);
           if (res.ok) {
             const data = await res.json();

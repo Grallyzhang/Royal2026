@@ -5,6 +5,7 @@ import {
   shopifyApp,
 } from "@shopify/shopify-app-react-router/server";
 import { PrismaSessionStorage } from "@shopify/shopify-app-session-storage-prisma";
+import { getConfiguredAppUrl } from "../config/app-url.js";
 import prisma from "./db.server";
 
 const scopes = process.env.SCOPES?.split(",") || [];
@@ -15,12 +16,14 @@ if (!scopes.includes("write_discounts")) scopes.push("write_discounts");
 if (!scopes.includes("write_files")) scopes.push("write_files");
 if (!scopes.includes("read_files")) scopes.push("read_files");
 
+const appUrl = getConfiguredAppUrl();
+
 const shopify = shopifyApp({
   apiKey: process.env.SHOPIFY_API_KEY,
   apiSecretKey: process.env.SHOPIFY_API_SECRET || "",
   apiVersion: ApiVersion.October25,
   scopes,
-  appUrl: process.env.SHOPIFY_APP_URL || "",
+  appUrl,
   authPathPrefix: "/auth",
   sessionStorage: new PrismaSessionStorage(prisma as any),
   distribution: AppDistribution.AppStore,

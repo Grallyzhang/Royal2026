@@ -107,7 +107,8 @@
   {% if customer %}
   document.addEventListener('DOMContentLoaded', async () => {
     try {
-      const appUrl = 'https://frqq.zeabur.app';
+      const appUrl = window.LoyaltyAPI?.getAppUrl?.();
+      if (!appUrl) return;
       const numericId = "{{ customer.id }}".split('/').pop();
       const res = await fetch(`${appUrl}/api/customer/${numericId}/points`);
       if (res.ok) {

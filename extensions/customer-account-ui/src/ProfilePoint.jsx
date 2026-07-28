@@ -1,6 +1,7 @@
 import '@shopify/ui-extensions/preact';
 import { render } from 'preact';
 import { useState, useEffect } from 'preact/hooks';
+import { getCustomerAccountApiUrl } from './app-url.js';
 
 export default async () => {
   render(<ProfileLoyalty />, document.body);
@@ -321,7 +322,7 @@ function ProfileLoyalty() {
              tokenStr = await shopify.sessionToken.get();
           } catch(e) {}
 
-          const rulesRes = await fetch(`https://frqq.zeabur.app/api/rules?shop=${encodeURIComponent(shopUrl)}`, {
+          const rulesRes = await fetch(getCustomerAccountApiUrl(`/api/rules?shop=${encodeURIComponent(shopUrl)}`), {
             method: 'GET',
             headers: {
               'Content-Type': 'application/json',
@@ -360,7 +361,7 @@ function ProfileLoyalty() {
           try {
             console.log('[ProfilePoint] Fetching from Prisma API for customer ID:', numericId);
             const token = await shopify.sessionToken.get();
-            const apiRes = await fetch(`https://frqq.zeabur.app/api/customer/${numericId}/points`, {
+            const apiRes = await fetch(getCustomerAccountApiUrl(`/api/customer/${numericId}/points`), {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
@@ -437,7 +438,7 @@ function ProfileLoyalty() {
            // Fallback to fetching from API if metafield is missing
            try {
              const numericId = customerData.id.split('/').pop();
-             const apiRes = await fetch(`https://frqq.zeabur.app/api/activity/${numericId}`);
+             const apiRes = await fetch(getCustomerAccountApiUrl(`/api/activity/${numericId}`));
              if (apiRes.ok) {
                const data = await apiRes.json();
                if (data.transactions) setActivities(data.transactions);
@@ -487,7 +488,7 @@ function ProfileLoyalty() {
     
     try {
       const token = await shopify.sessionToken.get();
-      const apiRes = await fetch(`https://frqq.zeabur.app/api/customer/${customerId}/birthday`, {
+      const apiRes = await fetch(getCustomerAccountApiUrl(`/api/customer/${customerId}/birthday`), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

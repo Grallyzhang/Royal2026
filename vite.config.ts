@@ -1,6 +1,7 @@
 import { reactRouter } from "@react-router/dev/vite";
 import { defineConfig, type UserConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
+import { getConfiguredAppHost } from "./config/app-url.js";
 
 // Related: https://github.com/remix-run/remix/issues/2835#issuecomment-1144102176
 // Replace the HOST env var with SHOPIFY_APP_URL so that it doesn't break the Vite server.
@@ -15,8 +16,7 @@ if (
   delete process.env.HOST;
 }
 
-const host = new URL(process.env.SHOPIFY_APP_URL || "http://localhost")
-  .hostname;
+const host = getConfiguredAppHost();
 
 let hmrConfig;
 if (host === "localhost") {
@@ -42,7 +42,7 @@ if (hmrConfig.host !== "localhost") {
 
 export default defineConfig({
   server: {
-    allowedHosts: [host, "royal2026.zeabur.app"],
+    allowedHosts: [host],
     cors: {
       origin: "*",
       methods: ["GET", "POST", "OPTIONS"],

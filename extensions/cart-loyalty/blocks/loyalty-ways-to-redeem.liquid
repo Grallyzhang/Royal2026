@@ -69,7 +69,8 @@
 
   document.addEventListener('DOMContentLoaded', async () => {
     try {
-      const appUrl = 'https://frqq.zeabur.app';
+      const appUrl = window.LoyaltyAPI?.getAppUrl?.();
+      if (!appUrl) return;
       const numericId = window.loyaltyCustomerId.split('/').pop();
       const res = await fetch(`${appUrl}/api/customer/${numericId}/points`);
       if (res.ok) {
@@ -156,7 +157,8 @@
       const generatedCode = `${discountPrefix}-${randomStr}`;
 
       try {
-        const appUrl = 'https://frqq.zeabur.app';
+        const appUrl = window.LoyaltyAPI?.getAppUrl?.();
+        if (!appUrl) return;
         const res = await fetch(`${appUrl}/api/redeem`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

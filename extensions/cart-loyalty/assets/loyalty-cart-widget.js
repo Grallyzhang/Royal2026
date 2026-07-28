@@ -8,7 +8,9 @@
       if (customerId) {
         // Fetch real points from API
         const numericId = customerId.split('/').pop();
-        const apiRes = await fetch(`https://frqq.zeabur.app/api/customer/${numericId}/points`);
+        const apiUrl = window.LoyaltyAPI?.getApiUrl?.(`/api/customer/${numericId}/points`);
+        if (!apiUrl) return;
+        const apiRes = await fetch(apiUrl);
         if (apiRes.ok) {
           const data = await apiRes.json();
           if (data.points !== undefined) {

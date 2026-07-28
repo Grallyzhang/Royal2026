@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "license": "UNLICENSED",
   "scripts": {
-    "build": "shopify extension build",
-    "dev": "shopify extension dev"
+    "build": "node ../../scripts/sync-app-url.mjs && shopify extension build",
+    "dev": "node ../../scripts/sync-app-url.mjs && shopify extension dev"
   },
   "dependencies": {
     "preact": "^10.10.x",
