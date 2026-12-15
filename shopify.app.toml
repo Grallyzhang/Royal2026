@@ -25,3 +25,6 @@ scopes = "write_products,read_customers,write_customers,read_orders,read_locales
 
 [auth]
 redirect_urls = [ "https://royal.mooncool.com/api/auth" ]
+
+[network_access]
+allowed_sources = [ "https://royal.mooncool.com" ]
